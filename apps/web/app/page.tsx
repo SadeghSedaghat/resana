@@ -1,8 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Layers, RefreshCw, BarChart2, CheckCircle2, ShieldCheck, Zap, Sparkles } from 'lucide-react';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const session = await getServerSession(authOptions);
+  if (session?.user) {
+    redirect('/overview');
+  }
+
   return (
     <div className="min-h-screen flex flex-col justify-between">
       {/* Top Navigation */}

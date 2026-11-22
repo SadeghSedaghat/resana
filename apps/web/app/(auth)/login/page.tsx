@@ -40,7 +40,7 @@ export default function LoginPage() {
         showToast('error', 'ورود ناموفق بود.');
       } else {
         showToast('success', 'خوش آمدید! ورود موفقیت‌آمیز بود.');
-        router.push('/products');
+        router.push('/overview');
         router.refresh();
       }
     } catch {

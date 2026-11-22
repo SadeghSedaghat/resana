@@ -15,6 +15,7 @@ import {
   Info,
   Loader2,
 } from 'lucide-react';
+import { MarketplaceChip } from '@/components/ui/MarketplaceChip';
 
 interface ChannelConnection {
   channel: ChannelType;
@@ -132,9 +133,15 @@ export default function ConnectionsPage() {
 
       {/* Channel Cards Grid */}
       {loading ? (
-        <div className="p-16 text-center text-muted-foreground space-y-3 bg-card border border-border rounded-2xl">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary" />
-          <p className="text-sm">در حال دریافت وضعیت اتصالات کانال‌ها...</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4 animate-pulse">
+              <div className="h-6 bg-secondary rounded-lg w-1/3" />
+              <div className="h-4 bg-secondary rounded-lg w-full" />
+              <div className="h-20 bg-secondary rounded-xl w-full" />
+              <div className="h-11 bg-secondary rounded-xl w-full" />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -145,30 +152,25 @@ export default function ConnectionsPage() {
             return (
               <div
                 key={item.channel}
-                className={`bg-card border rounded-3xl p-6 shadow-sm flex flex-col justify-between text-start transition-all ${
+                className={`bg-card border rounded-3xl p-6 shadow-sm flex flex-col justify-between text-start transition-all card-hover-lift ${
                   isConnected
                     ? 'border-border shadow-xs hover:border-primary/40'
-                    : 'border-border opacity-75'
+                    : 'border-border opacity-85'
                 }`}
               >
                 <div className="space-y-4">
                   {/* Card Header */}
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-lg text-foreground">{item.nameFa}</span>
-                      <span className="text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                        شبیه‌ساز
-                      </span>
-                    </div>
+                    <MarketplaceChip channel={item.channel} size="md" showBadge />
 
                     {/* Status Badge */}
                     {isConnected ? (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>متصل</span>
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground bg-secondary border border-border px-2.5 py-1 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold text-muted-foreground bg-secondary border border-border px-2.5 py-1 rounded-full">
                         <XCircle className="w-3.5 h-3.5" />
                         <span>قطع</span>
                       </span>

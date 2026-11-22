@@ -3,9 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Package, Network, RefreshCw, SlidersHorizontal, PlusCircle } from 'lucide-react';
+import { LayoutDashboard, Package, Network, RefreshCw, SlidersHorizontal, PlusCircle } from 'lucide-react';
 
 const navItems = [
+  {
+    href: '/overview',
+    label: 'پیشخوان',
+    icon: LayoutDashboard,
+    description: 'خلاصه وضعیت و آمارهای فروشگاه',
+  },
   {
     href: '/products',
     label: 'محصولات',

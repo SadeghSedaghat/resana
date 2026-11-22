@@ -100,6 +100,87 @@ export async function seedMemory() {
   console.log('✅ In-memory data seeded successfully.');
 }
 
+export async function seedDemoForSeller(sellerId: string) {
+  // Connect channels for this seller
+  for (const channel of [ChannelType.DIGIKALA, ChannelType.BASALAM, ChannelType.DIVAR]) {
+    const key = `${sellerId}:${channel}`;
+    globalMemoryStore.accounts.set(key, {
+      id: `acc-${sellerId}-${channel.toLowerCase()}`,
+      sellerId,
+      channel,
+      encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}`, active: true })),
+      status: 'CONNECTED',
+      connectedAt: new Date(Date.now() - 86400000 * 30),
+      updatedAt: new Date(),
+    });
+  }
+
+  // Add 7 seed products for this seller
+  for (let i = 0; i < SEED_PRODUCTS.length; i++) {
+    const item = SEED_PRODUCTS[i];
+    const prodId = `prod-${sellerId}-${i + 1}-${Date.now().toString(36)}`;
+    const prodRecord = {
+      id: prodId,
+      sellerId,
+      title: item.title,
+      description: item.description,
+      basePrice: item.basePrice,
+      categoryId: item.categoryId,
+      status: ProductStatus.ACTIVE,
+      createdAt: new Date(Date.now() - (7 - i) * 86400000),
+      updatedAt: new Date(),
+    };
+    globalMemoryStore.products.set(prodId, prodRecord);
+
+    const images = item.images.map((img, idx) => ({
+      id: `img-${prodId}-${idx}`,
+      productId: prodId,
+      key: img.key,
+      url: img.url,
+      order: img.order,
+      isPrimary: img.isPrimary,
+    }));
+    globalMemoryStore.images.set(prodId, images);
+
+    for (const listing of item.listings) {
+      const listKey = `${prodId}:${listing.channel}`;
+      const listingId = `listing-${prodId}-${listing.channel.toLowerCase()}`;
+      const listRecord = {
+        id: listingId,
+        productId: prodId,
+        channel: listing.channel,
+        channelListingId: listing.channelListingId,
+        status: listing.status,
+        lastSyncedAt: listing.lastSyncedAt,
+        lastError: (listing as any).lastError || null,
+        rejectionReason: (listing as any).rejectionReason || null,
+        expiresAt: listing.channel === ChannelType.DIVAR ? new Date(Date.now() + 86400000 * 25) : null,
+        createdAt: new Date(Date.now() - 86400000 * 5),
+        updatedAt: new Date(),
+      };
+      globalMemoryStore.listings.set(listKey, listRecord);
+      globalMemoryStore.listings.set(listingId, listRecord);
+
+      globalMemoryStore.logs.push({
+        id: `log-${listingId}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        jobId: null,
+        listingId,
+        level: listing.status === ListingStatus.REJECTED || listing.status === ListingStatus.FAILED ? LogLevel.ERROR : LogLevel.INFO,
+        message: listing.status === ListingStatus.LIVE
+          ? `محصول با موفقیت در ${listing.channel} منتشر شد.`
+          : listing.status === ListingStatus.PENDING_REVIEW
+          ? `محصول برای بازبینی ناظران ${listing.channel} ارسال شد.`
+          : (listing as any).rejectionReason || (listing as any).lastError || `وضعیت: ${listing.status}`,
+        meta: JSON.stringify({ price: item.basePrice }),
+        createdAt: listing.lastSyncedAt || new Date(),
+      });
+    }
+  }
+
+  const { saveStoreToDisk } = await import('./dal/memory');
+  saveStoreToDisk();
+}
+
 export async function seedPrisma() {
   console.log('🌱 Seeding PostgreSQL database via Prisma...');
 

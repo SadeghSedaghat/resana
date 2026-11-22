@@ -128,15 +128,43 @@ export function ImageUploader({ images, onChange, maxImages = 10 }: ImageUploade
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <label className="text-sm font-semibold text-foreground flex items-center gap-2">
           <ImageIcon className="w-4 h-4 text-primary" />
-          <span>تصاویر محصول</span>
+          <span>گالری تصاویر محصول</span>
           <span className="text-xs font-normal text-muted-foreground">
-            (تعداد: {images.length} از {maxImages})
+            (تعداد فعلی: {images.length} از {maxImages})
           </span>
         </label>
-        <span className="text-xs text-muted-foreground">فرمت‌های مجاز: JPEG، PNG، WebP (حداکثر ۵ مگابایت)</span>
+
+        {/* Marketplace Image Limit Chips */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`text-[11px] px-2.5 py-0.5 rounded-full border font-bold flex items-center gap-1 ${
+              images.length >= 3
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800'
+                : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:border-amber-800'
+            }`}
+          >
+            <span>دیجی‌کالا:</span>
+            <span>حداقل ۳ ({images.length}/۳)</span>
+          </span>
+
+          <span
+            className={`text-[11px] px-2.5 py-0.5 rounded-full border font-bold flex items-center gap-1 ${
+              images.length <= 5
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800'
+                : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:border-rose-800'
+            }`}
+          >
+            <span>دیوار:</span>
+            <span>حداکثر ۵ ({images.length}/۵)</span>
+          </span>
+
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800 font-bold">
+            باسلام: سقف ۱۰
+          </span>
+        </div>
       </div>
 
       {/* Upload Zone */}

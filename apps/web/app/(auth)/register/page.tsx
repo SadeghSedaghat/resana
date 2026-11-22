@@ -46,7 +46,7 @@ export default function RegisterPage() {
       });
 
       if (!loginRes?.error) {
-        router.push('/products');
+        router.push('/overview');
         router.refresh();
       } else {
         router.push('/login');

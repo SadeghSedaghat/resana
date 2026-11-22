@@ -10,10 +10,14 @@ export interface ToastMessage {
   type: ToastType;
   title?: string;
   message: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 interface ToastContextValue {
-  showToast: (type: ToastType, message: string, title?: string) => void;
+  showToast: (type: ToastType, message: string, title?: string, action?: { label: string; onClick: () => void }) => void;
   removeToast: (id: string) => void;
 }
 
@@ -26,13 +30,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((type: ToastType, message: string, title?: string) => {
+  const showToast = useCallback((type: ToastType, message: string, title?: string, action?: { label: string; onClick: () => void }) => {
     const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, type, title, message }]);
+    setToasts((prev) => [...prev, { id, type, title, message, action }]);
 
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
+    }, action ? 6500 : 4500);
   }, []);
 
   return (
@@ -63,9 +67,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 {isError && <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
                 {!isSuccess && !isWarning && !isError && <Info className="w-5 h-5 text-primary" />}
               </div>
-              <div className="flex-1 text-sm">
-                {toast.title && <div className="font-semibold mb-0.5">{toast.title}</div>}
+              <div className="flex-1 text-sm space-y-1">
+                {toast.title && <div className="font-semibold">{toast.title}</div>}
                 <div className="opacity-90">{toast.message}</div>
+                {toast.action && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.action?.onClick();
+                      removeToast(toast.id);
+                    }}
+                    className="inline-flex items-center text-xs font-bold text-primary hover:underline mt-1 bg-primary/10 px-2 py-0.5 rounded-md"
+                  >
+                    {toast.action.label}
+                  </button>
+                )}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
