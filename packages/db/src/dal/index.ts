@@ -8,7 +8,10 @@ export * from './memory';
 
 export type DALDriver = 'prisma' | 'memory';
 
-let defaultDriver: DALDriver = process.env.DATABASE_DRIVER === 'memory' ? 'memory' : 'prisma';
+let defaultDriver: DALDriver =
+  process.env.DATABASE_DRIVER === 'prisma' && Boolean(process.env.DATABASE_URL)
+    ? 'prisma'
+    : 'memory';
 
 export function setDefaultDALDriver(driver: DALDriver) {
   defaultDriver = driver;
@@ -20,8 +23,8 @@ export function setDefaultDALDriver(driver: DALDriver) {
  */
 export function createScopedDAL(sellerId: string, driver?: DALDriver): IScopedDAL {
   const chosenDriver = driver || defaultDriver;
-  if (chosenDriver === 'memory') {
-    return new MemoryScopedDAL(sellerId);
+  if (chosenDriver === 'prisma' && process.env.DATABASE_URL) {
+    return new PrismaScopedDAL(sellerId, prisma);
   }
-  return new PrismaScopedDAL(sellerId, prisma);
+  return new MemoryScopedDAL(sellerId);
 }

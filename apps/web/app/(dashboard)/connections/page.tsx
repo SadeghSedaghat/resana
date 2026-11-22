@@ -104,7 +104,9 @@ export default function ConnectionsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-black text-foreground">اتصال مارکت‌پلیس‌ها</h1>
+          <h1 className="text-2xl font-black text-foreground">
+            اتصال و مدیریت <span className="text-primary font-bold">مارکت‌پلیس‌ها</span>
+          </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             کلیدهای دسترسی به فروشگاه‌های خود در دیجی‌کالا، باسلام و دیوار را متصل و مدیریت نمایید.
           </p>
@@ -205,7 +207,7 @@ export default function ConnectionsPage() {
                     <button
                       onClick={() => handleDisconnect(item.channel)}
                       disabled={isActionLoading}
-                      className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold transition-colors disabled:opacity-50"
+                      className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-foreground bg-transparent text-foreground hover:bg-foreground/5 text-sm font-bold transition-colors disabled:opacity-50"
                     >
                       {isActionLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -220,7 +222,7 @@ export default function ConnectionsPage() {
                     <button
                       onClick={() => handleConnect(item.channel)}
                       disabled={isActionLoading}
-                      className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-sm hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50"
+                      className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-sm hover:opacity-95 transition-all active:scale-[0.99] disabled:opacity-50"
                     >
                       {isActionLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

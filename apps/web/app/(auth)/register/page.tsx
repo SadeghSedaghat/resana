@@ -60,21 +60,30 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground mx-auto flex items-center justify-center font-extrabold text-2xl shadow-lg shadow-primary/25">
-            ر
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-foreground">ثبت‌نام فروشنده جدید در رسانا</h1>
-          <p className="text-xs text-muted-foreground">
+          <Link href="/" className="inline-block group">
+            <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground mx-auto flex items-center justify-center font-black text-2xl shadow-sm transition-transform group-hover:scale-105">
+              ر
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-primary mt-2">رسانا</h1>
+          </Link>
+          <p className="text-sm text-foreground font-medium">
+            یک‌بار ثبت، <span className="text-primary font-bold">همه‌جا منتشر</span>
+          </p>
+          <p className="text-xs text-muted-foreground font-normal">
             فروشگاه خود را تعریف کنید و محصولاتتان را همزمان در ۳ مارکت‌پلیس بفروشید
           </p>
         </div>
 
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+          <h2 className="text-base font-bold text-foreground text-start">
+            ثبت‌نام <span className="text-primary font-bold">فروشنده جدید</span>
+          </h2>
+
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -91,9 +100,9 @@ export default function RegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="مثال: علی احمدی"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
                 />
-                <User className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <User className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
@@ -107,9 +116,9 @@ export default function RegisterPage() {
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
                   placeholder="مثال: دیجیتال استور ایران"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
                 />
-                <Store className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <Store className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
@@ -124,9 +133,9 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seller@example.com"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-start"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent text-start"
                 />
-                <Mail className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <Mail className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
@@ -141,16 +150,16 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-start"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent text-start"
                 />
-                <Lock className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <Lock className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-primary-foreground rounded-xl font-semibold text-sm shadow-md shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50 mt-2"
+              className="w-full h-12 flex items-center justify-center gap-2 px-4 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-sm hover:opacity-95 transition-all active:scale-[0.99] disabled:opacity-50 mt-2"
             >
               {isLoading ? (
                 <>
@@ -166,9 +175,9 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className="text-center pt-2 border-t border-border">
+          <div className="text-center pt-3 border-t border-border">
             <span className="text-xs text-muted-foreground">قبلاً ثبت‌نام کرده‌اید؟ </span>
-            <Link href="/login" className="text-xs font-semibold text-primary hover:underline">
+            <Link href="/login" className="text-xs font-bold text-primary hover:underline">
               ورود به حساب
             </Link>
           </div>

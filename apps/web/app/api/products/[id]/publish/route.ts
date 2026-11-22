@@ -66,6 +66,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     if (validChannels.length === 0) {
+      console.warn(`[Publish Validation Warning] No channels passed validation for product ${product.id}:`, validationErrors.map((v) => `${v.channel}: ${v.messageFa}`).join(' | '));
       return NextResponse.json(
         {
           success: false,

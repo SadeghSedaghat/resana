@@ -47,14 +47,18 @@ export async function POST(req: NextRequest) {
       images: validatedData.images,
     });
 
+    console.info(`[Product Created] Successfully created product "${product.id}" for seller "${seller.id}"`);
     return NextResponse.json({ success: true, product }, { status: 201 });
   } catch (err: any) {
     if (err.errors) {
+      const errorDetails = err.errors.map((e: any) => `${e.path.join('.')}: ${e.message}`);
+      console.error(`[Validation Error] POST /api/products validation failed:`, errorDetails.join(' | '));
       return NextResponse.json(
         { error: 'خطای اعتبارسنجی ورودی', details: err.errors.map((e: any) => e.message) },
         { status: 400 }
       );
     }
+    console.error(`[Server Error] POST /api/products failed:`, err.message || err);
     return NextResponse.json({ error: err.message || 'خطا در ثبت محصول' }, { status: 500 });
   }
 }

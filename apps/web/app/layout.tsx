@@ -19,12 +19,16 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
-      <body className="min-h-screen bg-background font-sans antialiased text-foreground">
-        <SessionProvider>
-          <ToastProvider>
-            {children}
-          </ToastProvider>
-        </SessionProvider>
+      <body className="min-h-screen bg-background font-sans antialiased text-foreground relative selection:bg-primary/20 selection:text-primary">
+        {/* Peach brand glow in bottom corner */}
+        <div className="fixed inset-0 pointer-events-none z-0 bg-brand-glow opacity-80" aria-hidden="true" />
+        <div className="relative z-10 min-h-screen flex flex-col">
+          <SessionProvider>
+            <ToastProvider>
+              {children}
+            </ToastProvider>
+          </SessionProvider>
+        </div>
       </body>
     </html>
   );

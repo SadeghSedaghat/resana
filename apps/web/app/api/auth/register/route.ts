@@ -75,11 +75,13 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     if (err.errors) {
+      console.error(`[Validation Error] POST /api/auth/register validation failed:`, err.errors.map((e: any) => `${e.path.join('.')}: ${e.message}`).join(' | '));
       return NextResponse.json(
         { error: 'خطای اعتبارسنجی', details: err.errors.map((e: any) => e.message) },
         { status: 400 }
       );
     }
+    console.error(`[Server Error] POST /api/auth/register failed:`, err.message || err);
     return NextResponse.json({ error: err.message || 'خطا در ثبت‌نام' }, { status: 500 });
   }
 }

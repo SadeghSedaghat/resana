@@ -4,7 +4,13 @@ import { sanitizeText } from '../utils/sanitizer';
 export const productImageSchema = z.object({
   id: z.string().optional(),
   key: z.string().min(1, 'کلید تصویر نامعتبر است'),
-  url: z.string().url('آدرس اینترنتی تصویر نامعتبر است'),
+  url: z
+    .string({ required_error: 'آدرس اینترنتی تصویر الزامی است' })
+    .min(1, 'آدرس اینترنتی تصویر الزامی است')
+    .refine(
+      (val) => val.startsWith('http://') || val.startsWith('https://') || val.startsWith('/') || val.startsWith('data:'),
+      { message: 'آدرس اینترنتی تصویر نامعتبر است' }
+    ),
   order: z.number().int().default(0),
   isPrimary: z.boolean().default(false),
 });

@@ -12,83 +12,55 @@
 
 /* ==========================================================================
    BRAND TOKENS (Amadast / Rasana Design System)
-   Easily customize the primary branding, status tones, and borders below.
-   Values are expressed in HSL format (h s% l%).
    ========================================================================== */
 :root {
-  /* Core Brand & Surfaces */
-  --primary: 221 83% 53%;             /* Rasana Blue (Amadast primary accent) */
-  --primary-foreground: 210 40% 98%;
+  --font-sans: 'Vazirmatn', system-ui, -apple-system, sans-serif;
 
-  --background: 210 20% 98%;          /* Clean off-white surface */
-  --foreground: 222 47% 11%;          /* High contrast text */
-
-  --card: 0 0% 100%;                  /* Pure white card container */
-  --card-foreground: 222 47% 11%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-
-  --secondary: 210 40% 96%;           /* Neutral secondary button/surface */
-  --secondary-foreground: 222 47% 11%;
-
-  --muted: 210 40% 96%;               /* Subdued subtle background */
-  --muted-foreground: 215 16% 47%;
-
-  --accent: 210 40% 94%;
-  --accent-foreground: 222 47% 11%;
-
-  /* Status Colors */
-  --success: 142 71% 45%;             /* Green: LIVE listings */
-  --success-foreground: 0 0% 100%;
-
-  --warning: 38 92% 50%;              /* Amber: PENDING_REVIEW & QUEUED */
-  --warning-foreground: 0 0% 100%;
-
-  --destructive: 0 84% 60%;           /* Crimson: REJECTED & FAILED */
-  --destructive-foreground: 210 40% 98%;
-
-  /* Borders, Rings, Geometry */
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 221 83% 53%;
-  --radius: 0.625rem;                 /* 10px modern rounded corners */
+  --background: 0 0% 97%;            /* #F8F8F8 off-white page */
+  --foreground: 0 0% 10%;            /* #1A1A1A soft black */
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --primary: 14 100% 57%;            /* #FF5722 brand orange */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 100%;
+  --secondary-foreground: 0 0% 10%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 240 3% 45%;    /* readable gray for secondary text */
+  --accent: 14 100% 96%;             /* very light orange tint for hovers/selected rows */
+  --accent-foreground: 14 90% 40%;
+  --border: 0 0% 90%;
+  --input: 0 0% 85%;
+  --ring: 14 100% 57%;
+  --radius: 0.625rem;                /* ~10px */
+  --success: 142 65% 38%;
+  --warning: 38 95% 50%;
+  --destructive: 0 78% 52%;
+  --brand-gradient: linear-gradient(135deg, #FF9A1F 0%, #F57C00 100%);
+  --brand-glow: radial-gradient(circle at 0% 100%, hsl(20 100% 92% / 0.8), transparent 55%);
 }
 
 .dark {
-  --background: 224 71% 4%;
-  --foreground: 213 31% 91%;
-
-  --card: 224 71% 6%;
-  --card-foreground: 213 31% 91%;
-
-  --popover: 224 71% 6%;
-  --popover-foreground: 213 31% 91%;
-
-  --primary: 217 91% 60%;
-  --primary-foreground: 222 47% 11%;
-
-  --secondary: 217 19% 18%;
-  --secondary-foreground: 210 40% 98%;
-
-  --muted: 217 19% 18%;
-  --muted-foreground: 215 20% 65%;
-
-  --accent: 217 19% 18%;
-  --accent-foreground: 210 40% 98%;
-
-  --success: 142 71% 45%;
-  --success-foreground: 0 0% 100%;
-
-  --warning: 38 92% 50%;
-  --warning-foreground: 0 0% 100%;
-
-  --destructive: 0 62% 30%;
-  --destructive-foreground: 210 40% 98%;
-
-  --border: 217 19% 22%;
-  --input: 217 19% 22%;
-  --ring: 224 76% 48%;
+  --background: 0 0% 9%;
+  --foreground: 0 0% 95%;
+  --card: 0 0% 12%;
+  --card-foreground: 0 0% 95%;
+  --primary: 14 100% 57%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 95%;
+  --muted: 0 0% 16%;
+  --muted-foreground: 240 5% 65%;
+  --accent: 14 50% 18%;
+  --accent-foreground: 14 100% 70%;
+  --border: 0 0% 20%;
+  --input: 0 0% 24%;
+  --ring: 14 100% 57%;
+  --radius: 0.625rem;
+  --success: 142 65% 45%;
+  --warning: 38 95% 55%;
+  --destructive: 0 78% 60%;
+  --brand-gradient: linear-gradient(135deg, #FF9A1F 0%, #F57C00 100%);
+  --brand-glow: radial-gradient(circle at 0% 100%, hsl(20 50% 15% / 0.8), transparent 55%);
 }
 
 @layer base {
@@ -105,6 +77,15 @@
 html[dir="rtl"] {
   direction: rtl;
   text-align: start;
+}
+
+/* Background utilities */
+.bg-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+.bg-brand-glow {
+  background-image: var(--brand-glow);
 }
 
 /* Scrollbars */

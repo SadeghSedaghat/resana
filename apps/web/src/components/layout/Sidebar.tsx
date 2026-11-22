@@ -43,7 +43,7 @@ export function Sidebar() {
         <div>
           <Link
             href="/products/new"
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-xl font-medium text-sm shadow-md shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 w-full h-11 px-4 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-sm hover:opacity-95 transition-all active:scale-[0.99]"
           >
             <PlusCircle className="w-4 h-4" />
             <span>ثبت محصول جدید</span>
@@ -62,22 +62,22 @@ export function Sidebar() {
                 href={item.href}
                 className={`flex items-start gap-3 p-3 rounded-xl transition-all duration-150 group ${
                   isActive
-                    ? 'bg-primary/10 text-primary font-semibold shadow-sm'
-                    : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
+                    ? 'bg-accent text-accent-foreground font-bold border border-primary/20 shadow-xs'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 <div
                   className={`p-2 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-muted-foreground group-hover:text-foreground'
+                      : 'bg-muted text-muted-foreground group-hover:text-foreground'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 flex flex-col text-start">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{item.label}</span>
+                    <span className="text-sm font-semibold">{item.label}</span>
                     {item.badge && (
                       <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 px-1.5 py-0.2 rounded-md border border-amber-500/20">
                         {item.badge}

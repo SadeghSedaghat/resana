@@ -153,15 +153,17 @@ export default function ProductsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-black text-foreground">مدیریت محصولات</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            محصول را یکبار ایجاد کنید و با یک کلیک در دیجی‌کالا، باسلام و دیوار منتشر فرمایید.
+          <h1 className="text-2xl font-black text-foreground">
+            مدیریت <span className="text-primary font-bold">محصولات فروشگاه</span>
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5 font-normal">
+            محصول را یک‌بار ایجاد کنید و با یک کلیک در دیجی‌کالا، باسلام و دیوار منتشر فرمایید.
           </p>
         </div>
 
         <Link
           href="/products/new"
-          className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-semibold text-xs rounded-xl shadow-md shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98]"
+          className="flex items-center gap-2 h-11 px-5 bg-primary text-primary-foreground font-bold text-sm rounded-xl shadow-sm hover:opacity-95 transition-all active:scale-[0.99]"
         >
           <PlusCircle className="w-4 h-4" />
           <span>ثبت محصول جدید</span>
@@ -176,15 +178,15 @@ export default function ProductsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="جستجو در میان عنوان محصولات..."
-            className="w-full ps-9 pe-3.5 py-2 rounded-xl border border-border text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            className="w-full h-11 ps-9 pe-3.5 rounded-xl border border-input text-xs bg-card focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
           />
-          <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5" />
+          <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
         </div>
 
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="px-3.5 py-2 rounded-xl border border-border text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shrink-0"
+          className="h-11 px-3.5 rounded-xl border border-input text-xs bg-card focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent shrink-0 font-medium"
         >
           <option value="ALL">همه دسته‌بندی‌ها</option>
           {CATEGORIES.map((c) => (

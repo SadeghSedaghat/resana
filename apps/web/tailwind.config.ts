@@ -17,7 +17,11 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ['Vazirmatn', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['var(--font-sans)', 'Vazirmatn', 'system-ui', '-apple-system', 'sans-serif'],
+      },
+      backgroundImage: {
+        'brand-gradient': 'var(--brand-gradient)',
+        'brand-glow': 'var(--brand-glow)',
       },
       colors: {
         border: 'hsl(var(--border))',

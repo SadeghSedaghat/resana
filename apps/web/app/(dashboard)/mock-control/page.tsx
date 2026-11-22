@@ -145,7 +145,9 @@ export default function MockControlPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-foreground">پنل کنترل شبیه‌ساز مارکت‌ها (Mock Control Panel)</h1>
+            <h1 className="text-2xl font-black text-foreground">
+              پنل کنترل <span className="text-primary font-bold">شبیه‌ساز مارکت‌ها</span> (Mock Control)
+            </h1>
             <span className="text-[11px] font-bold bg-amber-500/15 text-amber-600 px-2.5 py-0.5 rounded-full border border-amber-500/20">
               ویژه دمو و ارزیابی معماری
             </span>
@@ -157,7 +159,7 @@ export default function MockControlPage() {
 
         <button
           onClick={fetchMockState}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-secondary transition-colors"
+          className="flex items-center gap-1.5 h-11 px-4 rounded-xl border border-foreground bg-transparent text-foreground text-xs font-bold hover:bg-foreground/5 transition-colors shadow-xs"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>بروزرسانی داده‌ها</span>

@@ -99,7 +99,9 @@ export function ProductForm({ initialData, isEdit = false }: ProductFormProps) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'خطا در ثبت اطلاعات محصول');
+        const errorDetail = data.details && Array.isArray(data.details) ? data.details.join(' | ') : '';
+        const fullMessage = errorDetail ? `${data.error || 'خطای اعتبارسنجی'}: ${errorDetail}` : (data.error || 'خطا در ثبت اطلاعات محصول');
+        throw new Error(fullMessage);
       }
 
       showToast('success', isEdit ? 'تغییرات محصول ذخیره و همگام‌سازی شد.' : 'محصول جدید با موفقیت ثبت شد.');
@@ -118,15 +120,16 @@ export function ProductForm({ initialData, isEdit = false }: ProductFormProps) {
       <div className="flex items-center justify-between pb-4 border-b border-border">
         <div>
           <h1 className="text-xl font-bold text-foreground">
-            {isEdit ? 'ویرایش مشخصات محصول' : 'ثبت محصول جدید در رسانا'}
+            {isEdit ? 'ویرایش مشخصات محصول' : 'ثبت محصول جدید در '}
+            <span className="text-primary font-bold">رسانا</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            مشخصات را یکبار وارد کنید؛ رسانا آن را به فرمت هر ۳ مارکت‌پلیس تبدیل می‌کند.
+            مشخصات را یک‌بار وارد کنید؛ رسانا آن را به فرمت هر ۳ مارکت‌پلیس تبدیل می‌کند.
           </p>
         </div>
         <Link
           href="/products"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-xl border border-border hover:bg-secondary/50 transition-colors"
+          className="flex items-center gap-1.5 text-xs text-foreground font-semibold px-4 py-2.5 rounded-xl border border-foreground hover:bg-foreground/5 transition-colors shadow-xs"
         >
           <ArrowRight className="w-4 h-4" />
           <span>بازگشت به لیست</span>
@@ -267,14 +270,14 @@ export function ProductForm({ initialData, isEdit = false }: ProductFormProps) {
       <div className="flex items-center justify-end gap-3 pt-4">
         <Link
           href="/products"
-          className="px-5 py-2.5 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:bg-secondary/50 transition-colors"
+          className="h-11 inline-flex items-center justify-center px-6 rounded-xl border border-foreground bg-transparent text-foreground text-sm font-bold hover:bg-foreground/5 transition-colors shadow-xs"
         >
           انصراف
         </Link>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-md shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50"
+          className="h-12 flex items-center gap-2 px-7 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-sm hover:opacity-95 transition-all active:scale-[0.99] disabled:opacity-50"
         >
           {isSubmitting ? (
             <>

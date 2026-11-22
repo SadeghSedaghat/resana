@@ -57,23 +57,28 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground mx-auto flex items-center justify-center font-extrabold text-2xl shadow-lg shadow-primary/25">
-            ر
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-foreground">رسانا (Rasana)</h1>
-          <p className="text-xs text-muted-foreground">
+          <Link href="/" className="inline-block group">
+            <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground mx-auto flex items-center justify-center font-black text-2xl shadow-sm transition-transform group-hover:scale-105">
+              ر
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-primary mt-2">رسانا</h1>
+          </Link>
+          <p className="text-sm text-foreground font-medium">
+            یک‌بار ثبت، <span className="text-primary font-bold">همه‌جا منتشر</span>
+          </p>
+          <p className="text-xs text-muted-foreground font-normal">
             پلتفرم انتشار و همگام‌سازی یکپارچه محصولات در دیجی‌کالا، باسلام و دیوار
           </p>
         </div>
 
         {/* Demo Seller Hint Banner */}
-        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div className="text-xs">
-            <span className="font-bold text-foreground block">اکانت آزمایشی ارزیابی (Demo):</span>
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+          <div className="text-xs text-start">
+            <span className="font-bold text-foreground block">اکانت آزمایشی دمو:</span>
             <span className="text-muted-foreground font-mono text-[11px] block mt-0.5">
               {DEMO_SELLER.email}
             </span>
@@ -81,7 +86,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handleFillDemo}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-all active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-accent text-accent-foreground border border-primary/20 text-xs font-bold hover:bg-primary hover:text-primary-foreground transition-all active:scale-95 shadow-xs"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>تکمیل خودکار دمو</span>
@@ -90,10 +95,12 @@ export default function LoginPage() {
 
         {/* Main Login Card */}
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
-          <h2 className="text-base font-bold text-foreground text-start">ورود به حساب فروشنده</h2>
+          <h2 className="text-base font-bold text-foreground text-start">
+            ورود به <span className="text-primary font-bold">پنل فروشنده</span>
+          </h2>
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -110,9 +117,9 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seller@example.com"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-start"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent text-start"
                 />
-                <Mail className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <Mail className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
@@ -126,9 +133,9 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full ps-10 pe-3.5 py-2.5 rounded-xl border border-border text-sm bg-background transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-start"
+                  className="w-full h-11 ps-10 pe-3.5 rounded-xl border border-input text-sm bg-card transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent text-start"
                 />
-                <Lock className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
+                <Lock className="w-4 h-4 text-muted-foreground absolute start-3 top-3.5" />
               </div>
             </div>
 
@@ -136,7 +143,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-primary-foreground rounded-xl font-semibold text-sm shadow-md shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50"
+              className="w-full h-12 flex items-center justify-center gap-2 px-4 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-sm hover:opacity-95 transition-all active:scale-[0.99] disabled:opacity-50"
             >
               {isLoading ? (
                 <>
@@ -153,9 +160,9 @@ export default function LoginPage() {
           </form>
 
           {/* Footer note */}
-          <div className="text-center pt-2 border-t border-border">
+          <div className="text-center pt-3 border-t border-border">
             <span className="text-xs text-muted-foreground">حساب کاربری ندارید؟ </span>
-            <Link href="/register" className="text-xs font-semibold text-primary hover:underline">
+            <Link href="/register" className="text-xs font-bold text-primary hover:underline">
               ثبت‌نام فروشنده جدید
             </Link>
           </div>
