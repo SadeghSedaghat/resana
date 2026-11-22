@@ -1,0 +1,24 @@
+{
+  "name": "resana-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rasana (رسانا) - Iranian Multi-Marketplace E-commerce Sync Platform",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @resana/web --filter @resana/worker dev",
+    "dev:web": "pnpm --filter @resana/web dev",
+    "dev:worker": "pnpm --filter @resana/worker dev",
+    "build": "pnpm --recursive run build",
+    "test": "pnpm --recursive run test",
+    "lint": "pnpm --recursive run lint",
+    "db:generate": "pnpm --filter @resana/db generate",
+    "db:migrate": "pnpm --filter @resana/db migrate",
+    "db:seed": "pnpm --filter @resana/db seed",
+    "demo": "pnpm --filter @resana/db seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

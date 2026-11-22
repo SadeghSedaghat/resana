@@ -1,0 +1,35 @@
+FROM node:20-alpine AS base
+
+RUN apk add --no-cache libc6-compat openssl
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
+
+WORKDIR /app
+
+# Copy monorepo manifests
+COPY pnpm-lock.yaml* pnpm-workspace.yaml package.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/db/package.json ./packages/db/
+COPY packages/adapters/package.json ./packages/adapters/
+COPY apps/web/package.json ./apps/web/
+COPY apps/worker/package.json ./apps/worker/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile || pnpm install
+
+# Copy source
+COPY tsconfig.base.json ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+
+# Generate Prisma Client
+RUN pnpm --filter @resana/db generate
+
+# Build Next.js application
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+RUN pnpm --filter @resana/web build
+
+EXPOSE 3000
+
+# Startup script ensuring automatic DB migration & seeding
+CMD sh -c "pnpm --filter @resana/db push && pnpm --filter @resana/db seed && pnpm --filter @resana/web start"
