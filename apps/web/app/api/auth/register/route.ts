@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { registerSchema } from '@resana/shared';
-import { prisma, hashPassword, globalMemoryStore, DEMO_SELLER } from '@resana/db';
+import { prisma, hashPassword, globalMemoryStore, saveStoreToDisk } from '@resana/db';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import crypto from 'crypto';
 
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
 
   if (!rateCheck.allowed) {
     return NextResponse.json(
-      { error: `درخواست‌های بیش از حد مجاز. لطفاً ${rateCheck.retryAfter} ثانیه دیگر مجدداً تلاش کنید.` },
+      { error: `درخواست‌های بیش از حد مجاز. لطفاً ${rateCheck.retryAfter} ثادیه دیگر مجدداً تلاش کنید.` },
       { status: 429 }
     );
   }
@@ -21,37 +21,39 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(data.password);
 
-    // Try Prisma first
-    try {
-      const existing = await prisma.seller.findUnique({
-        where: { email: data.email },
-      });
+    // Try Prisma only if driver is explicitly set to prisma and DATABASE_URL is provided
+    if (process.env.DATABASE_DRIVER === 'prisma' && process.env.DATABASE_URL) {
+      try {
+        const existing = await prisma.seller.findUnique({
+          where: { email: data.email },
+        });
 
-      if (existing) {
-        return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
+        if (existing) {
+          return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
+        }
+
+        const seller = await prisma.seller.create({
+          data: {
+            email: data.email,
+            passwordHash,
+            name: data.name,
+            storeName: data.storeName,
+          },
+        });
+
+        return NextResponse.json({
+          success: true,
+          message: 'ثبت‌نام با موفقیت انجام شد.',
+          seller: { id: seller.id, email: seller.email, name: seller.name },
+        });
+      } catch (err: any) {
+        console.error('[Register Error] Prisma create failed:', err.message || err);
       }
-
-      const seller = await prisma.seller.create({
-        data: {
-          email: data.email,
-          passwordHash,
-          name: data.name,
-          storeName: data.storeName,
-        },
-      });
-
-      return NextResponse.json({
-        success: true,
-        message: 'ثبت‌نام با موفقیت انجام شد.',
-        seller: { id: seller.id, email: seller.email, name: seller.name },
-      });
-    } catch {
-      // Memory store fallback if DB is in memory mode
     }
 
     // Check memory store
     for (const s of globalMemoryStore.sellers.values()) {
-      if (s.email === data.email) {
+      if (s.email.toLowerCase() === data.email.toLowerCase()) {
         return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
       }
     }
@@ -67,6 +69,7 @@ export async function POST(req: NextRequest) {
       updatedAt: new Date(),
     };
     globalMemoryStore.sellers.set(id, newSeller);
+    saveStoreToDisk();
 
     return NextResponse.json({
       success: true,

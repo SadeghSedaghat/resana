@@ -2,7 +2,7 @@ import { prisma } from './client';
 import { hashPassword } from './auth';
 import { encryptCredentials } from '@resana/shared';
 import { globalMemoryStore } from './dal/memory';
-import { ChannelType, ListingStatus, SyncJobType, SyncJobStatus, LogLevel } from '@prisma/client';
+import { ChannelType, ProductStatus, ListingStatus, SyncJobType, SyncJobStatus, LogLevel } from '@prisma/client';
 import { DEMO_SELLER, SEED_PRODUCTS } from './seed-data';
 
 export { DEMO_SELLER, SEED_PRODUCTS };

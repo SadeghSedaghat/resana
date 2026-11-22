@@ -33,10 +33,10 @@ export class ChannelCircuitBreaker {
     if (circuit.state === 'OPEN') {
       if (now - circuit.openedAt > this.coolDownMs) {
         circuit.state = 'HALF_OPEN';
-        logger.warn({ channel }, `مدار قطع‌کننده کانال ${channel} به حالت HALF_OPEN تغییر وضعیت داد.`);
+        logger.warn({ channel }, `Circuit breaker for channel ${channel} transitioned to HALF_OPEN`);
       } else {
         const remaining = Math.ceil((this.coolDownMs - (now - circuit.openedAt)) / 1000);
-        throw new Error(`مدار ارتباط با ${channel} به دلیل خطاهای متوالی باز است (Circuit Breaker OPEN). تلاش مجدد تا ${remaining} ثانیه دیگر ممکن نیست.`);
+        throw new Error(`Circuit breaker for channel ${channel} is OPEN due to repeated failures (Circuit Breaker OPEN). Retry permitted after ${remaining}s.`);
       }
     }
   }
@@ -44,7 +44,7 @@ export class ChannelCircuitBreaker {
   public recordSuccess(channel: ChannelType): void {
     const circuit = this.circuits.get(channel)!;
     if (circuit.state !== 'CLOSED') {
-      logger.info({ channel }, `مدار قطع‌کننده کانال ${channel} با موفقیت ریست شد (CLOSED).`);
+      logger.info({ channel }, `Circuit breaker for channel ${channel} reset to CLOSED`);
     }
     circuit.state = 'CLOSED';
     circuit.consecutiveFailures = 0;
@@ -60,7 +60,7 @@ export class ChannelCircuitBreaker {
       circuit.openedAt = Date.now();
       logger.error(
         { channel, failures: circuit.consecutiveFailures },
-        `مدار قطع‌کننده کانال ${channel} به دلیل ${circuit.consecutiveFailures} خطای پیاپی فعال شد (OPEN).`
+        `Circuit breaker for channel ${channel} tripped OPEN after ${circuit.consecutiveFailures} consecutive failures`
       );
     }
   }

@@ -54,7 +54,15 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
       const [, salt, originalKey] = parts;
       crypto.scrypt(password, salt, 64, (err, derivedKey) => {
         if (err) return resolve(false);
-        resolve(crypto.timingSafeEqual(Buffer.from(originalKey, 'hex'), derivedKey));
+        const originalBuf = Buffer.from(originalKey, 'hex');
+        if (originalBuf.length !== derivedKey.length) {
+          return resolve(false);
+        }
+        try {
+          resolve(crypto.timingSafeEqual(originalBuf, derivedKey));
+        } catch {
+          resolve(false);
+        }
       });
     });
   }

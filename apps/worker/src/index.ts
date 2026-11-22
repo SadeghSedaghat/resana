@@ -8,6 +8,7 @@ export * from './processor';
 export * from './circuit-breaker';
 
 let worker: Worker<SyncJobPayload> | null = null;
+let workerErrorLogged = false;
 
 export function startWorker() {
   const connection = getRedisClient();
@@ -15,7 +16,7 @@ export function startWorker() {
   worker = new Worker<SyncJobPayload>(
     QUEUE_NAME,
     async (job: Job<SyncJobPayload>) => {
-      logger.info({ jobId: job.id, attemptsMade: job.attemptsMade }, 'شروع اجرای تسک در ورکر');
+      logger.info({ jobId: job.id, attemptsMade: job.attemptsMade }, 'Starting sync job execution in worker');
       return await processSyncJob(job.data);
     },
     {
@@ -29,32 +30,35 @@ export function startWorker() {
   );
 
   worker.on('ready', () => {
-    logger.info('🚀 ورکر رسانا با موفقیت راه‌اندازی شد و آماده دریافت جاب‌های صف است.');
+    logger.info('🚀 Rasana worker started successfully and listening for queue jobs');
   });
 
   worker.on('completed', (job) => {
-    logger.info({ jobId: job.id }, 'تسک با موفقیت به پایان رسید.');
+    logger.info({ jobId: job.id }, 'Task completed successfully');
   });
 
   worker.on('failed', (job, err) => {
     logger.warn(
       { jobId: job?.id, attempt: job?.attemptsMade, err: err.message },
-      'تسک با خطا مواجه شد و برای تلاش مجدد برنامه‌ریزی می‌شود.'
+      'Task failed, scheduling retry'
     );
   });
 
   worker.on('error', (err) => {
-    logger.error({ err: err.message }, 'خطای داخلی در ورکر صف');
+    if (!workerErrorLogged) {
+      logger.warn({ err: err.message }, 'Queue worker running without external Redis (offline fallback mode)');
+      workerErrorLogged = true;
+    }
   });
 
   // Graceful shutdown
   const shutdown = async (signal: string) => {
-    logger.info(`دریافت سیگنال ${signal}. در حال خاموش‌سازی ایمن ورکر...`);
+    logger.info(`Received signal ${signal}. Shutting down worker gracefully...`);
     if (worker) {
       await worker.close();
     }
     await connection.quit();
-    logger.info('ورکر رسانا با موفقیت خاموش شد.');
+    logger.info('Rasana worker shut down successfully.');
     process.exit(0);
   };
 

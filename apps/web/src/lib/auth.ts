@@ -1,6 +1,6 @@
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { prisma, verifyPassword, globalMemoryStore, DEMO_SELLER } from '@resana/db';
+import { prisma, verifyPassword, globalMemoryStore, DEMO_SELLER, loadStoreFromDisk } from '@resana/db';
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -25,26 +25,32 @@ export const authOptions: NextAuthOptions = {
 
         const email = credentials.email.toLowerCase().trim();
 
-        // Try Prisma first
-        try {
-          const seller = await prisma.seller.findUnique({
-            where: { email },
-          });
+        if (globalMemoryStore.sellers.size === 0) {
+          loadStoreFromDisk();
+        }
 
-          if (seller) {
-            const isValid = await verifyPassword(credentials.password, seller.passwordHash);
-            if (!isValid) {
-              throw new Error('ایمیل یا رمز عبور اشتباه است.');
+        // Try Prisma only if driver is explicitly set to prisma and DATABASE_URL is provided
+        if (process.env.DATABASE_DRIVER === 'prisma' && process.env.DATABASE_URL) {
+          try {
+            const seller = await prisma.seller.findUnique({
+              where: { email },
+            });
+
+            if (seller) {
+              const isValid = await verifyPassword(credentials.password, seller.passwordHash);
+              if (!isValid) {
+                throw new Error('ایمیل یا رمز عبور اشتباه است.');
+              }
+              return {
+                id: seller.id,
+                email: seller.email,
+                name: seller.name,
+                storeName: seller.storeName,
+              };
             }
-            return {
-              id: seller.id,
-              email: seller.email,
-              name: seller.name,
-              storeName: seller.storeName,
-            };
+          } catch (err: any) {
+            console.error('[Auth Error] Prisma lookup failed:', err.message || err);
           }
-        } catch {
-          // If Prisma/Postgres is unavailable, check Memory store
         }
 
         // Memory store check
@@ -63,7 +69,7 @@ export const authOptions: NextAuthOptions = {
           }
         }
 
-        // If memory store was empty (not seeded yet) and it's the demo account:
+        // Fallback for demo seller account credentials
         if (email === DEMO_SELLER.email.toLowerCase() && credentials.password === DEMO_SELLER.password) {
           const demoId = 'seller-demo-uuid-1';
           return {

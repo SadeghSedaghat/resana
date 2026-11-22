@@ -22,7 +22,7 @@ describe('Worker Queue Processor, Idempotency & Circuit Breaker', () => {
       description: 'توضیحات تست پردازش صف',
       basePrice: 400_000,
       categoryId: 'cat-digital',
-      images: [{ key: 'img-1.jpg', url: 'https://example.com/1.jpg' }],
+      images: [{ key: 'img-1.jpg', url: 'https://example.com/1.jpg', order: 0, isPrimary: true }],
     });
 
     const listing = await dal.upsertListing(product.id, 'BASALAM', {

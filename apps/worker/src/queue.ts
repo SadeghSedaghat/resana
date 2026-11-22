@@ -17,6 +17,8 @@ export interface SyncJobPayload {
 
 let redisConnection: Redis | null = null;
 let syncQueue: Queue<SyncJobPayload> | null = null;
+let hasLoggedRedisError = false;
+let hasLoggedRedisLimit = false;
 
 export function getRedisClient(): Redis {
   if (!redisConnection) {
@@ -25,8 +27,11 @@ export function getRedisClient(): Redis {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
       retryStrategy(times) {
-        if (times > 5) {
-          logger.warn('تلاش‌های اتصال به ردیس به سقف رسید. در صورت نیاز از صف حافظه‌ای استفاده می‌شود.');
+        if (times > 3) {
+          if (!hasLoggedRedisLimit) {
+            logger.warn('Redis connection retry limit reached. Falling back to in-memory processing.');
+            hasLoggedRedisLimit = true;
+          }
           return null;
         }
         return Math.min(times * 500, 2000);
@@ -34,7 +39,10 @@ export function getRedisClient(): Redis {
     });
 
     redisConnection.on('error', (err) => {
-      logger.warn({ err: err.message }, 'پیام اتصال ردیس');
+      if (!hasLoggedRedisError) {
+        logger.warn({ err: err.message }, 'Redis connection unavailable. Operating in standalone fallback mode.');
+        hasLoggedRedisError = true;
+      }
     });
   }
   return redisConnection;
@@ -75,10 +83,10 @@ export async function enqueueSyncJob(jobData: SyncJobPayload): Promise<string> {
   try {
     const queue = getSyncQueue();
     const job = await queue.add(jobData.type, jobData, options);
-    logger.info({ jobId: job.id, idempotencyKey: jobData.idempotencyKey }, 'جاب به صف ارسال شد.');
+    logger.info({ jobId: job.id, idempotencyKey: jobData.idempotencyKey }, 'Job dispatched to queue');
     return job.id || jobData.idempotencyKey;
   } catch (err: any) {
-    logger.warn({ err: err.message }, 'امکان ارسال جاب به ردیس مهیا نشد، اجرای محلی در جریان است.');
+    logger.warn({ err: err.message }, 'Unable to dispatch job to Redis queue, running local fallback');
     return jobData.idempotencyKey;
   }
 }

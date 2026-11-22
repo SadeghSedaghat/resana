@@ -109,6 +109,14 @@ export function loadStoreFromDisk(): void {
           ])
         );
 
+        // Ensure demo seller has the valid 64-byte scrypt hash
+        const demoSeller = globalMemoryStore.sellers.get('seller-demo-uuid-1');
+        if (demoSeller) {
+          const salt = 'd9e03f8a91b2c4e5';
+          const derivedKey = crypto.scryptSync(DEMO_SELLER.password, salt, 64);
+          demoSeller.passwordHash = `scrypt:${salt}:${derivedKey.toString('hex')}`;
+        }
+
         globalMemoryStore.products = new Map(
           data.products.map(([k, v]: [string, any]) => [
             k,
@@ -169,7 +177,8 @@ export function loadStoreFromDisk(): void {
 function autoSeedDefaultData() {
   const sellerId = 'seller-demo-uuid-1';
   const salt = 'd9e03f8a91b2c4e5';
-  const scryptHash = `scrypt:${salt}:8f2e1a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f`;
+  const derivedKey = crypto.scryptSync(DEMO_SELLER.password, salt, 64);
+  const scryptHash = `scrypt:${salt}:${derivedKey.toString('hex')}`;
 
   globalMemoryStore.sellers.set(sellerId, {
     id: sellerId,

@@ -8,13 +8,13 @@ import { logger } from './logger';
 export async function processSyncJob(jobData: SyncJobPayload): Promise<any> {
   const { sellerId, listingId, channel, type, payload, idempotencyKey } = jobData;
   const channelNameFa = CHANNELS[channel]?.nameFa || channel;
-  logger.info({ listingId, channel, type, idempotencyKey }, `شروع پردازش عملیات ${type} برای کانال ${channelNameFa}`);
+  logger.info({ listingId, channel, type, idempotencyKey }, `Processing sync job ${type} for channel ${channel}`);
 
   const dal = createScopedDAL(sellerId);
   const listing = await dal.getListingById(listingId);
 
   if (!listing) {
-    throw new Error(`شناسه لیست ${listingId} برای فروشنده یافت نشد.`);
+    throw new Error(`Listing ${listingId} not found for seller.`);
   }
 
   // Circuit breaker check
@@ -29,16 +29,16 @@ export async function processSyncJob(jobData: SyncJobPayload): Promise<any> {
       result = await adapter.createListing(payload);
     } else if (type === 'UPDATE') {
       if (!listing.channelListingId) {
-        throw new Error(`کالا هنوز در ${channelNameFa} ایجاد نشده است (شناسه کانال موجود نیست).`);
+        throw new Error(`Product not yet created on ${channel} (channel listing ID is missing).`);
       }
       result = await adapter.updateListing(listing.channelListingId, payload);
     } else if (type === 'PRICE') {
       if (!listing.channelListingId) {
-        throw new Error(`کالا هنوز در ${channelNameFa} ایجاد نشده است (شناسه کانال موجود نیست).`);
+        throw new Error(`Product not yet created on ${channel} (channel listing ID is missing).`);
       }
       result = await adapter.updatePrice(listing.channelListingId, payload.price);
     } else {
-      throw new Error(`نوع عملیات همگام‌سازی نامعتبر است: ${type}`);
+      throw new Error(`Invalid sync job operation type: ${type}`);
     }
 
     // Success handling
@@ -74,13 +74,13 @@ export async function processSyncJob(jobData: SyncJobPayload): Promise<any> {
       }
     );
 
-    logger.info({ listingId, channel, status: result.status }, `همگام‌سازی ${channelNameFa} با موفقیت به پایان رسید.`);
+    logger.info({ listingId, channel, status: result.status }, `Sync operation for channel ${channel} completed successfully`);
     return result;
   } catch (error: any) {
     circuitBreaker.recordFailure(channel);
 
-    const errorMessage = error.message || 'خطای ناشناخته در ارتباط با مارکت‌پلیس';
-    logger.error({ listingId, channel, err: errorMessage }, `خطا در پردازش همگام‌سازی ${channelNameFa}`);
+    const errorMessage = error.message || 'Marketplace communication error';
+    logger.error({ listingId, channel, err: errorMessage }, `Error processing sync job for channel ${channel}`);
 
     // Update listing status to FAILED in DB
     await dal.upsertListing(listing.productId, channel, {
