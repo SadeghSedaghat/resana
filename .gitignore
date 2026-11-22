@@ -26,6 +26,7 @@ pnpm-debug.log*
 # Uploads
 uploads/
 tmp/
+data/
 
 # OS files
 .DS_Store
