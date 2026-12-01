@@ -1,8 +1,9 @@
 import { ChannelAdapter } from './types';
 import { ChannelType } from '@resana/shared';
-import { DigikalaAdapter } from './adapters/digikala';
-import { BasalamAdapter } from './adapters/basalam';
-import { DivarAdapter } from './adapters/divar';
+import { DigikalaMockProvider } from './adapters/digikala';
+import { BasalamMockProvider } from './adapters/basalam';
+import { DivarMockProvider } from './adapters/divar';
+import { ManualProvider } from './adapters/manual';
 
 const adaptersCache: Partial<Record<ChannelType, ChannelAdapter>> = {};
 
@@ -12,13 +13,16 @@ export function getChannelAdapter(channel: ChannelType, mode?: 'mock' | 'real'):
   if (!adaptersCache[channel]) {
     switch (channel) {
       case 'DIGIKALA':
-        adaptersCache[channel] = new DigikalaAdapter(currentMode);
+        adaptersCache[channel] = new DigikalaMockProvider(currentMode);
         break;
       case 'BASALAM':
-        adaptersCache[channel] = new BasalamAdapter(currentMode);
+        adaptersCache[channel] = new BasalamMockProvider(currentMode);
         break;
       case 'DIVAR':
-        adaptersCache[channel] = new DivarAdapter(currentMode);
+        adaptersCache[channel] = new DivarMockProvider(currentMode);
+        break;
+      case 'MANUAL':
+        adaptersCache[channel] = new ManualProvider();
         break;
       default:
         throw new Error(`کانال پشتیبانی نشده: ${channel}`);

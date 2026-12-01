@@ -1,25 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { getCurrentSeller } from '@/lib/session';
-import { createScopedDAL, ListingStatus, SyncJobType } from '@resana/db';
+import { requireApiPermission } from '@/lib/session';
+import { createScopedDAL, ListingStatus, SyncJobType, TenantAccessDeniedError } from '@resana/db';
 import { getChannelAdapter } from '@resana/adapters';
 import { enqueueSyncJob, processSyncJob } from '@resana/worker';
 import { ChannelType, publishRequestSchema } from '@resana/shared';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const seller = await getCurrentSeller();
-  if (!seller) {
-    return NextResponse.json({ error: 'احراز هویت الزامی است.' }, { status: 401 });
-  }
-
-  const dal = createScopedDAL(seller.id);
-  const product = await dal.getProductById(params.id);
-
-  if (!product) {
-    return NextResponse.json({ error: 'محصول یافت نشد.' }, { status: 404 });
-  }
+  const auth = await requireApiPermission('integrations:sync', req);
+  if (auth.errorResponse) return auth.errorResponse;
 
   try {
+    const dal = createScopedDAL(auth.ctx.organizationId);
+    const product = await dal.getProductById(params.id);
+    if (!product) {
+      return NextResponse.json({ error: 'محصول یافت نشد.' }, { status: 404 });
+    }
+
     const body = await req.json();
     const { channels } = publishRequestSchema.parse(body);
 
@@ -33,19 +30,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     const productPayload = {
       id: product.id,
+      sku: product.sku,
       title: product.title,
       description: product.description,
       basePrice: product.basePrice,
+      inventoryQuantity: product.inventoryQuantity,
       categoryId: product.categoryId,
       images: product.images,
     };
 
-    // 1. Channel-specific validation BEFORE enqueue
     for (const channel of channels) {
       if (!connectedChannels.has(channel)) {
         validationErrors.push({
           channel,
-          messageFa: `کانال ${channel} به حساب شما متصل نیست. لطفاً ابتدا در صفحه «اتصال مارکت‌ها» آن را متصل کنید.`,
+          messageFa: `کانال ${channel} متصل نیست. لطفاً ابتدا در مرکز یکپارچه‌سازی آن را فعال کنید.`,
         });
         continue;
       }
@@ -55,10 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
       if (!validation.valid) {
         for (const err of validation.errors) {
-          validationErrors.push({
-            channel,
-            messageFa: err.messageFa,
-          });
+          validationErrors.push({ channel, messageFa: err.messageFa });
         }
       } else {
         validChannels.push(channel);
@@ -66,22 +61,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     if (validChannels.length === 0) {
-      console.warn(`[Publish Validation Warning] No channels passed validation for product ${product.id}:`, validationErrors.map((v) => `${v.channel}: ${v.messageFa}`).join(' | '));
       return NextResponse.json(
-        {
-          success: false,
-          error: 'اعتبارسنجی انتشار ناموفق بود.',
-          validationErrors,
-        },
+        { success: false, error: 'اعتبارسنجی انتشار ناموفق بود.', validationErrors },
         { status: 400 }
       );
     }
 
-    // 2. Enqueue valid channels
     const results = [];
-
     for (const channel of validChannels) {
-      // Upsert listing to QUEUED
       const listing = await dal.upsertListing(product.id, channel, {
         status: ListingStatus.QUEUED,
         lastError: null,
@@ -89,38 +76,33 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       });
 
       const idempotencyKey = `create-${listing.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-
-      await dal.createSyncJob(
-        listing.id,
-        SyncJobType.CREATE,
-        productPayload,
-        idempotencyKey
-      );
+      const dbJob = await dal.createSyncJob(listing.id, SyncJobType.CREATE, productPayload, idempotencyKey);
 
       const jobData = {
-        sellerId: seller.id,
+        sellerId: auth.ctx.organizationId,
         listingId: listing.id,
         productId: product.id,
         channel,
         type: 'CREATE' as const,
         payload: productPayload,
         idempotencyKey,
+        dbJobId: dbJob.id,
       };
 
-      // Enqueue to BullMQ
       await enqueueSyncJob(jobData);
+      processSyncJob(jobData).catch(() => {});
 
-      // Trigger async processing immediately for fast reactive UI feedback
-      processSyncJob(jobData).catch((err) => {
-        // Handled inside processSyncJob (recorded in DB and logs)
-      });
-
-      results.push({
-        channel,
-        listingId: listing.id,
-        status: 'QUEUED',
-      });
+      results.push({ channel, listingId: listing.id, jobId: dbJob.id, status: 'QUEUED' });
     }
+
+    await dal.addActivityLog({
+      actorId: auth.ctx.userId,
+      actorEmail: auth.ctx.email,
+      action: 'PRODUCT_PUBLISH_QUEUED',
+      resource: 'Product',
+      resourceId: product.id,
+      metadata: { channels: validChannels },
+    });
 
     return NextResponse.json({
       success: true,
@@ -129,6 +111,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       skippedErrors: validationErrors,
     });
   } catch (err: any) {
+    if (err instanceof TenantAccessDeniedError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     if (err.errors) {
       return NextResponse.json(
         { error: 'خطای اعتبارسنجی ورودی', details: err.errors.map((e: any) => e.message) },

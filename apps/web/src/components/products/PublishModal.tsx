@@ -33,11 +33,7 @@ interface PublishModalProps {
 }
 
 export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishModalProps) {
-  const [selectedChannels, setSelectedChannels] = useState<ChannelType[]>([
-    'DIGIKALA',
-    'BASALAM',
-    'DIVAR',
-  ]);
+  const [selectedChannels, setSelectedChannels] = useState<ChannelType[]>(['BASALAM']);
   const [connectedChannels, setConnectedChannels] = useState<Set<ChannelType>>(new Set());
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,11 +42,9 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
   // Live progress view state
   const [publishSubmitted, setPublishSubmitted] = useState(false);
   const [liveLaneStatuses, setLiveLaneStatuses] = useState<
-    Record<ChannelType, { status: string; reason?: string }>
+    Record<string, { status: string; reason?: string }>
   >({
-    DIGIKALA: { status: 'QUEUED' },
     BASALAM: { status: 'QUEUED' },
-    DIVAR: { status: 'QUEUED' },
   });
 
   const { showToast } = useToast();
@@ -100,7 +94,7 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
           const productListings = data.listings.filter(
             (l: any) => l.productId === product.id
           );
-          const updated: Record<ChannelType, { status: string; reason?: string }> = { ...liveLaneStatuses };
+          const updated: Record<string, { status: string; reason?: string }> = { ...liveLaneStatuses };
 
           for (const pl of productListings) {
             updated[pl.channel as ChannelType] = {
@@ -227,34 +221,31 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
 
             <div className="space-y-2">
               <span className="text-xs font-bold text-foreground block">
-                مارکت‌پلیس‌های هدف:
+                غرفه مقصد برای انتشار:
               </span>
 
               <div className="space-y-2.5">
-                {(['DIGIKALA', 'BASALAM', 'DIVAR'] as ChannelType[]).map((ch) => {
+                {(['BASALAM'] as ChannelType[]).map((ch) => {
                   const isConnected = connectedChannels.has(ch);
                   const isChecked = selectedChannels.includes(ch);
-                  const meta = CHANNELS[ch];
 
                   return (
                     <div
                       key={ch}
                       onClick={() => isConnected && handleToggleChannel(ch)}
-                      className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between ${
-                        !isConnected
-                          ? 'border-border bg-secondary/20 opacity-60 cursor-not-allowed'
+                      className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between ${!isConnected
+                          ? 'border-border bg-secondary/20 opacity-75 cursor-not-allowed'
                           : isChecked
-                          ? 'border-primary bg-primary/5 cursor-pointer shadow-xs'
-                          : 'border-border bg-card hover:bg-secondary/30 cursor-pointer'
-                      }`}
+                            ? 'border-primary bg-primary/5 cursor-pointer shadow-xs'
+                            : 'border-border bg-card hover:bg-secondary/30 cursor-pointer'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
-                            isChecked
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${isChecked
                               ? 'bg-primary border-primary text-primary-foreground'
                               : 'border-border bg-card'
-                          }`}
+                            }`}
                         >
                           {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </div>
@@ -269,23 +260,19 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
                             )}
                           </div>
                           <span className="text-[11px] text-muted-foreground block mt-1">
-                            {ch === 'DIGIKALA'
-                              ? 'تبدیل ریالی (x۱۰) · حداقل ۳ تصویر · بازبینی ناظر'
-                              : ch === 'BASALAM'
-                              ? 'محاسبه تومانی · تایید آنی غرفه'
-                              : 'آگهی ۳۰ روزه · حداکثر ۷۰ کاراکتر عنوان'}
+                            ارسال مستقیم به غرفه باسلام با قیمت تومانی و تایید آنی
                           </span>
                         </div>
                       </div>
 
                       {!isConnected && (
-                        <Link
-                          href="/connections"
+                        <a
+                          href="/api/integrations/basalam/oauth/start?returnTo=/products"
                           onClick={(e) => e.stopPropagation()}
                           className="text-[11px] font-bold text-primary hover:underline bg-primary/10 px-2.5 py-1 rounded-lg shrink-0"
                         >
-                          اتصال سریع
-                        </Link>
+                          اتصال به باسلام
+                        </a>
                       )}
                     </div>
                   );
@@ -345,13 +332,12 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
                 return (
                   <div
                     key={ch}
-                    className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
-                      isLive
+                    className={`p-4 rounded-2xl border transition-all space-y-2.5 ${isLive
                         ? 'bg-emerald-50/40 border-emerald-300 dark:bg-emerald-950/20'
                         : isRejected
-                        ? 'bg-rose-50/40 border-rose-300 dark:bg-rose-950/20'
-                        : 'bg-card border-border'
-                    }`}
+                          ? 'bg-rose-50/40 border-rose-300 dark:bg-rose-950/20'
+                          : 'bg-card border-border'
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <MarketplaceChip channel={ch} size="sm" />
@@ -367,11 +353,10 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
                       <span className="text-muted-foreground opacity-40">→</span>
 
                       <div
-                        className={`flex items-center gap-1 font-semibold ${
-                          isLive || isPending || isRejected
+                        className={`flex items-center gap-1 font-semibold ${isLive || isPending || isRejected
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-amber-500 animate-pulse'
-                        }`}
+                          }`}
                       >
                         {isLive || isPending || isRejected ? (
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -383,15 +368,14 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
                       <span className="text-muted-foreground opacity-40">→</span>
 
                       <div
-                        className={`flex items-center gap-1 font-semibold ${
-                          isLive
+                        className={`flex items-center gap-1 font-semibold ${isLive
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : isRejected
-                            ? 'text-rose-500'
-                            : isPending
-                            ? 'text-amber-500'
-                            : 'text-muted-foreground opacity-50'
-                        }`}
+                              ? 'text-rose-500'
+                              : isPending
+                                ? 'text-amber-500'
+                                : 'text-muted-foreground opacity-50'
+                          }`}
                       >
                         {isLive ? (
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -428,14 +412,22 @@ export function PublishModal({ product, isOpen, onClose, onSuccess }: PublishMod
             </div>
 
             {/* Live View Close Button */}
-            <div className="flex items-center justify-between pt-3 border-t border-border">
-              <Link
-                href="/sync"
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-              >
-                <span>مشاهده داشبورد کامل همگام‌سازی</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </Link>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/basalam"
+                  className="text-xs font-bold text-orange-400 hover:underline flex items-center gap-1"
+                >
+                  <span>مشاهده محصول در غرفه باسلام</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/sync"
+                  className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  وضعیت ارسال‌ها
+                </Link>
+              </div>
 
               <button
                 type="button"

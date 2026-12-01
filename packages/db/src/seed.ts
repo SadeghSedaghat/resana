@@ -1,305 +1,283 @@
 import { prisma } from './client';
 import { hashPassword } from './auth';
-import { encryptCredentials } from '@resana/shared';
-import { globalMemoryStore } from './dal/memory';
-import { ChannelType, ProductStatus, ListingStatus, SyncJobType, SyncJobStatus, LogLevel } from '@prisma/client';
-import { DEMO_SELLER, SEED_PRODUCTS } from './seed-data';
+import { encryptCredentials, CATEGORIES, ALL_PERMISSIONS, ROLE_PERMISSIONS } from '@resana/shared';
+import { globalMemoryStore, autoSeedDefaultData, saveStoreToDisk } from './dal/memory';
+import {
+  ChannelType,
+  ProductStatus,
+  ListingStatus,
+  LogLevel,
+  RoleName,
+} from '@prisma/client';
+import { DEMO_SELLER, DEMO_ACCOUNTS, SEED_PRODUCTS, SEED_ORDERS } from './seed-data';
 
-export { DEMO_SELLER, SEED_PRODUCTS };
+export { DEMO_SELLER, DEMO_ACCOUNTS, SEED_PRODUCTS, SEED_ORDERS };
 
 export async function seedMemory() {
-  const sellerId = 'seller-demo-uuid-1';
-  const passwordHash = await hashPassword(DEMO_SELLER.password);
-
-  globalMemoryStore.sellers.set(sellerId, {
-    id: sellerId,
-    email: DEMO_SELLER.email,
-    passwordHash,
-    name: DEMO_SELLER.name,
-    storeName: DEMO_SELLER.storeName,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-
-  // Connect channels
-  for (const channel of [ChannelType.DIGIKALA, ChannelType.BASALAM, ChannelType.DIVAR]) {
-    const key = `${sellerId}:${channel}`;
-    globalMemoryStore.accounts.set(key, {
-      id: `acc-${channel.toLowerCase()}`,
-      sellerId,
-      channel,
-      encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}`, active: true })),
-      status: 'CONNECTED',
-      connectedAt: new Date(Date.now() - 86400000 * 30),
-      updatedAt: new Date(),
-    });
-  }
-
-  // Add products
-  for (const item of SEED_PRODUCTS) {
-    const prodId = `prod-${item.categoryId}-${Math.random().toString(36).substring(2, 7)}`;
-    const prodRecord = {
-      id: prodId,
-      sellerId,
-      title: item.title,
-      description: item.description,
-      basePrice: item.basePrice,
-      categoryId: item.categoryId,
-      status: ProductStatus.ACTIVE,
-      createdAt: new Date(Date.now() - Math.floor(Math.random() * 86400000 * 10)),
-      updatedAt: new Date(),
-    };
-    globalMemoryStore.products.set(prodId, prodRecord);
-
-    const images = item.images.map((img, idx) => ({
-      id: `img-${prodId}-${idx}`,
-      productId: prodId,
-      key: img.key,
-      url: img.url,
-      order: img.order,
-      isPrimary: img.isPrimary,
-    }));
-    globalMemoryStore.images.set(prodId, images);
-
-    for (const listing of item.listings) {
-      const listKey = `${prodId}:${listing.channel}`;
-      const listingId = `listing-${prodId}-${listing.channel.toLowerCase()}`;
-      const listRecord = {
-        id: listingId,
-        productId: prodId,
-        channel: listing.channel,
-        channelListingId: listing.channelListingId,
-        status: listing.status,
-        lastSyncedAt: listing.lastSyncedAt,
-        lastError: (listing as any).lastError || null,
-        rejectionReason: (listing as any).rejectionReason || null,
-        expiresAt: listing.channel === ChannelType.DIVAR ? new Date(Date.now() + 86400000 * 25) : null,
-        createdAt: new Date(Date.now() - 86400000 * 5),
-        updatedAt: new Date(),
-      };
-      globalMemoryStore.listings.set(listKey, listRecord);
-      globalMemoryStore.listings.set(listingId, listRecord);
-
-      // Add a realistic log
-      globalMemoryStore.logs.push({
-        id: `log-${listingId}-1`,
-        jobId: null,
-        listingId,
-        level: listing.status === ListingStatus.REJECTED || listing.status === ListingStatus.FAILED ? LogLevel.ERROR : LogLevel.INFO,
-        message: listing.status === ListingStatus.LIVE
-          ? `محصول با موفقیت در ${listing.channel} منتشر شد.`
-          : listing.status === ListingStatus.PENDING_REVIEW
-          ? `محصول برای بازبینی ناظران ${listing.channel} ارسال شد.`
-          : (listing as any).rejectionReason || (listing as any).lastError || `وضعیت: ${listing.status}`,
-        meta: JSON.stringify({ price: item.basePrice }),
-        createdAt: listing.lastSyncedAt || new Date(),
-      });
-    }
-  }
-
+  globalMemoryStore.products.clear();
+  globalMemoryStore.images.clear();
+  globalMemoryStore.attributes.clear();
+  globalMemoryStore.listings.clear();
+  globalMemoryStore.accounts.clear();
+  globalMemoryStore.jobs.clear();
+  globalMemoryStore.logs = [];
+  globalMemoryStore.orders.clear();
+  globalMemoryStore.customers.clear();
+  globalMemoryStore.activityLogs = [];
+  globalMemoryStore.importJobs.clear();
+  globalMemoryStore.aiGenerations.clear();
+  autoSeedDefaultData();
   console.log('✅ In-memory data seeded successfully.');
 }
 
-export async function seedDemoForSeller(sellerId: string) {
-  // Connect channels for this seller
-  for (const channel of [ChannelType.DIGIKALA, ChannelType.BASALAM, ChannelType.DIVAR]) {
-    const key = `${sellerId}:${channel}`;
-    globalMemoryStore.accounts.set(key, {
-      id: `acc-${sellerId}-${channel.toLowerCase()}`,
-      sellerId,
-      channel,
-      encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}`, active: true })),
-      status: 'CONNECTED',
-      connectedAt: new Date(Date.now() - 86400000 * 30),
-      updatedAt: new Date(),
-    });
+export async function clearMemoryData() {
+  const { loadStoreFromDisk } = await import('./dal/memory');
+  loadStoreFromDisk();
+  globalMemoryStore.products.clear();
+  globalMemoryStore.images.clear();
+  globalMemoryStore.attributes.clear();
+  globalMemoryStore.listings.clear();
+  globalMemoryStore.accounts.clear();
+  globalMemoryStore.jobs.clear();
+  globalMemoryStore.logs = [];
+  globalMemoryStore.orders.clear();
+  globalMemoryStore.customers.clear();
+  globalMemoryStore.activityLogs = [];
+  globalMemoryStore.importJobs.clear();
+  globalMemoryStore.aiGenerations.clear();
+  saveStoreToDisk();
+  console.log('🧹 Default seed data cleared (users & organizations preserved).');
+}
+
+export async function clearPrismaData() {
+  await prisma.$transaction([
+    prisma.aIContentGeneration.deleteMany(),
+    prisma.importJob.deleteMany(),
+    prisma.activityLog.deleteMany(),
+    prisma.syncLog.deleteMany(),
+    prisma.syncJob.deleteMany(),
+    prisma.orderItem.deleteMany(),
+    prisma.order.deleteMany(),
+    prisma.customer.deleteMany(),
+    prisma.marketplaceProductMapping.deleteMany(),
+    prisma.marketplaceConnection.deleteMany(),
+    prisma.productAttribute.deleteMany(),
+    prisma.productImage.deleteMany(),
+    prisma.product.deleteMany(),
+  ]);
+  console.log('🧹 PostgreSQL default data cleared (users & organizations preserved).');
+}
+
+export async function seedDemoForSeller(organizationId: string) {
+  const { MemoryScopedDAL } = await import('./dal/memory');
+  const dal = new MemoryScopedDAL(organizationId);
+
+  for (const channel of [ChannelType.BASALAM]) {
+    await dal.connectChannel(channel, { apiKey: `mock-key-${channel}`, mode: 'DEMO' });
   }
 
-  // Add 7 seed products for this seller
   for (let i = 0; i < SEED_PRODUCTS.length; i++) {
     const item = SEED_PRODUCTS[i];
-    const prodId = `prod-${sellerId}-${i + 1}-${Date.now().toString(36)}`;
-    const prodRecord = {
-      id: prodId,
-      sellerId,
+    const uniqueSku = `${item.sku}-${organizationId.slice(-4).toUpperCase()}`;
+    const existing = await dal.getProductBySku(uniqueSku);
+    if (existing) continue;
+
+    const prod = await dal.createProduct({
+      sku: uniqueSku,
       title: item.title,
       description: item.description,
       basePrice: item.basePrice,
+      originalPrice: item.originalPrice,
+      inventoryQuantity: item.inventoryQuantity,
       categoryId: item.categoryId,
-      status: ProductStatus.ACTIVE,
-      createdAt: new Date(Date.now() - (7 - i) * 86400000),
-      updatedAt: new Date(),
-    };
-    globalMemoryStore.products.set(prodId, prodRecord);
-
-    const images = item.images.map((img, idx) => ({
-      id: `img-${prodId}-${idx}`,
-      productId: prodId,
-      key: img.key,
-      url: img.url,
-      order: img.order,
-      isPrimary: img.isPrimary,
-    }));
-    globalMemoryStore.images.set(prodId, images);
+      status: item.status,
+      attributes: item.attributes,
+      images: item.images,
+    });
 
     for (const listing of item.listings) {
-      const listKey = `${prodId}:${listing.channel}`;
-      const listingId = `listing-${prodId}-${listing.channel.toLowerCase()}`;
-      const listRecord = {
-        id: listingId,
-        productId: prodId,
-        channel: listing.channel,
-        channelListingId: listing.channelListingId,
+      const statusStr = String(listing.status);
+      const lAny = listing as any;
+      const dbListing = await dal.upsertListing(prod.id, listing.channel, {
+        channelListingId: listing.channelListingId || undefined,
         status: listing.status,
+        externalPrice: item.basePrice,
         lastSyncedAt: listing.lastSyncedAt,
-        lastError: (listing as any).lastError || null,
-        rejectionReason: (listing as any).rejectionReason || null,
-        expiresAt: listing.channel === ChannelType.DIVAR ? new Date(Date.now() + 86400000 * 25) : null,
-        createdAt: new Date(Date.now() - 86400000 * 5),
-        updatedAt: new Date(),
-      };
-      globalMemoryStore.listings.set(listKey, listRecord);
-      globalMemoryStore.listings.set(listingId, listRecord);
-
-      globalMemoryStore.logs.push({
-        id: `log-${listingId}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        jobId: null,
-        listingId,
-        level: listing.status === ListingStatus.REJECTED || listing.status === ListingStatus.FAILED ? LogLevel.ERROR : LogLevel.INFO,
-        message: listing.status === ListingStatus.LIVE
-          ? `محصول با موفقیت در ${listing.channel} منتشر شد.`
-          : listing.status === ListingStatus.PENDING_REVIEW
-          ? `محصول برای بازبینی ناظران ${listing.channel} ارسال شد.`
-          : (listing as any).rejectionReason || (listing as any).lastError || `وضعیت: ${listing.status}`,
-        meta: JSON.stringify({ price: item.basePrice }),
-        createdAt: listing.lastSyncedAt || new Date(),
+        lastError: lAny.lastError || null,
+        rejectionReason: lAny.rejectionReason || null,
+        expiresAt: null,
       });
+
+      await dal.addSyncLog(
+        dbListing.id,
+        statusStr === 'REJECTED' || statusStr === 'FAILED'
+          ? LogLevel.ERROR
+          : LogLevel.INFO,
+        statusStr === 'LIVE'
+          ? `محصول با موفقیت در باسلام منتشر شد.`
+          : statusStr === 'PENDING_REVIEW'
+          ? `محصول برای بازبینی در باسلام ارسال شد.`
+          : lAny.rejectionReason || lAny.lastError || `وضعیت: ${statusStr}`,
+        { price: item.basePrice }
+      );
     }
   }
 
-  const { saveStoreToDisk } = await import('./dal/memory');
   saveStoreToDisk();
 }
 
 export async function seedPrisma() {
   console.log('🌱 Seeding PostgreSQL database via Prisma...');
 
-  const passwordHash = await hashPassword(DEMO_SELLER.password);
+  // Seed Categories
+  for (const cat of CATEGORIES) {
+    await prisma.category.upsert({
+      where: { id: cat.id },
+      update: { nameFa: cat.nameFa, slug: cat.slug },
+      create: { id: cat.id, slug: cat.slug, nameFa: cat.nameFa, nameEn: cat.slug },
+    });
+  }
 
-  const seller = await prisma.seller.upsert({
-    where: { email: DEMO_SELLER.email },
-    update: {
-      passwordHash,
-      name: DEMO_SELLER.name,
-      storeName: DEMO_SELLER.storeName,
-    },
+  // Seed Permissions & Roles
+  for (const code of ALL_PERMISSIONS) {
+    await prisma.permission.upsert({
+      where: { code },
+      update: {},
+      create: { code, description: code },
+    });
+  }
+
+  for (const roleName of [RoleName.OWNER, RoleName.ADMIN, RoleName.OPERATOR, RoleName.VIEWER]) {
+    const role = await prisma.role.upsert({
+      where: { name: roleName },
+      update: {},
+      create: { name: roleName, description: roleName },
+    });
+    for (const permCode of ROLE_PERMISSIONS[roleName]) {
+      const perm = await prisma.permission.findUnique({ where: { code: permCode } });
+      if (perm) {
+        await prisma.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: perm.id } },
+          update: {},
+          create: { roleId: role.id, permissionId: perm.id },
+        });
+      }
+    }
+  }
+
+  const passwordHash = await hashPassword(DEMO_SELLER.password);
+  const org = await prisma.organization.upsert({
+    where: { slug: 'rasana-electronics' },
+    update: { name: DEMO_SELLER.storeName },
     create: {
-      email: DEMO_SELLER.email,
-      passwordHash,
-      name: DEMO_SELLER.name,
-      storeName: DEMO_SELLER.storeName,
+      id: 'seller-demo-uuid-1',
+      name: DEMO_SELLER.storeName,
+      slug: 'rasana-electronics',
     },
   });
 
-  // Connect Channels
-  for (const channel of [ChannelType.DIGIKALA, ChannelType.BASALAM, ChannelType.DIVAR]) {
-    await prisma.channelAccount.upsert({
-      where: {
-        sellerId_channel: {
-          sellerId: seller.id,
-          channel,
-        },
-      },
+  const user = await prisma.user.upsert({
+    where: { email: DEMO_SELLER.email },
+    update: { passwordHash, name: DEMO_SELLER.name },
+    create: {
+      id: DEMO_ACCOUNTS.OWNER.id,
+      email: DEMO_SELLER.email,
+      passwordHash,
+      name: DEMO_SELLER.name,
+    },
+  });
+
+  const ownerRole = await prisma.role.findUniqueOrThrow({ where: { name: RoleName.OWNER } });
+  await prisma.organizationMember.upsert({
+    where: { userId_organizationId: { userId: user.id, organizationId: org.id } },
+    update: { roleId: ownerRole.id },
+    create: { userId: user.id, organizationId: org.id, roleId: ownerRole.id },
+  });
+
+  for (const channel of [ChannelType.DIGIKALA, ChannelType.BASALAM, ChannelType.DIVAR, ChannelType.MANUAL]) {
+    await prisma.marketplaceConnection.upsert({
+      where: { organizationId_provider: { organizationId: org.id, provider: channel } },
       update: {
         status: 'CONNECTED',
-        encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}`, token: 'simulated-token-xyz' })),
+        encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}` })),
       },
       create: {
-        sellerId: seller.id,
-        channel,
+        organizationId: org.id,
+        provider: channel,
         status: 'CONNECTED',
-        encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}`, token: 'simulated-token-xyz' })),
+        encryptedCredentials: encryptCredentials(JSON.stringify({ apiKey: `mock-key-${channel}` })),
       },
     });
   }
 
-  // Create Products
   for (const item of SEED_PRODUCTS) {
-    const existing = await prisma.product.findFirst({
-      where: { sellerId: seller.id, title: item.title },
+    const product = await prisma.product.upsert({
+      where: { organizationId_sku: { organizationId: org.id, sku: item.sku } },
+      update: {
+        title: item.title,
+        description: item.description,
+        price: item.basePrice,
+        originalPrice: item.originalPrice ?? null,
+        inventoryQuantity: item.inventoryQuantity,
+        categoryId: item.categoryId,
+        status: item.status || ProductStatus.ACTIVE,
+      },
+      create: {
+        organizationId: org.id,
+        sku: item.sku,
+        title: item.title,
+        description: item.description,
+        price: item.basePrice,
+        originalPrice: item.originalPrice ?? null,
+        inventoryQuantity: item.inventoryQuantity,
+        categoryId: item.categoryId,
+        status: item.status || ProductStatus.ACTIVE,
+        images: { create: item.images },
+        attributes: { create: item.attributes || [] },
+      },
     });
 
-    const product = existing
-      ? await prisma.product.update({
-          where: { id: existing.id },
-          data: {
-            description: item.description,
-            basePrice: item.basePrice,
-            categoryId: item.categoryId,
-          },
-        })
-      : await prisma.product.create({
-          data: {
-            sellerId: seller.id,
-            title: item.title,
-            description: item.description,
-            basePrice: item.basePrice,
-            categoryId: item.categoryId,
-            status: ProductStatus.ACTIVE,
-            images: {
-              create: item.images,
-            },
-          },
-        });
-
     for (const listing of item.listings) {
-      const dbListing = await prisma.channelListing.upsert({
-        where: {
-          productId_channel: {
-            productId: product.id,
-            channel: listing.channel,
-          },
-        },
+      await prisma.marketplaceProductMapping.upsert({
+        where: { productId_provider: { productId: product.id, provider: listing.channel } },
         update: {
-          channelListingId: listing.channelListingId,
+          externalId: listing.channelListingId,
           status: listing.status,
           lastSyncedAt: listing.lastSyncedAt,
           lastError: (listing as any).lastError || null,
           rejectionReason: (listing as any).rejectionReason || null,
-          expiresAt: listing.channel === ChannelType.DIVAR ? new Date(Date.now() + 86400000 * 25) : null,
         },
         create: {
           productId: product.id,
-          channel: listing.channel,
-          channelListingId: listing.channelListingId,
+          provider: listing.channel,
+          externalId: listing.channelListingId,
           status: listing.status,
           lastSyncedAt: listing.lastSyncedAt,
           lastError: (listing as any).lastError || null,
           rejectionReason: (listing as any).rejectionReason || null,
-          expiresAt: listing.channel === ChannelType.DIVAR ? new Date(Date.now() + 86400000 * 25) : null,
-        },
-      });
-
-      await prisma.syncLog.create({
-        data: {
-          listingId: dbListing.id,
-          level: listing.status === ListingStatus.REJECTED || listing.status === ListingStatus.FAILED ? LogLevel.ERROR : LogLevel.INFO,
-          message: listing.status === ListingStatus.LIVE
-            ? `محصول با موفقیت در ${listing.channel} منتشر شد.`
-            : listing.status === ListingStatus.PENDING_REVIEW
-            ? `محصول برای بازبینی ناظران ${listing.channel} ارسال شد.`
-            : (listing as any).rejectionReason || (listing as any).lastError || `وضعیت: ${listing.status}`,
-          meta: JSON.stringify({ price: item.basePrice }),
-          createdAt: listing.lastSyncedAt || new Date(),
         },
       });
     }
   }
 
-  console.log(`✅ Seed finished: Demo seller ready (${DEMO_SELLER.email})`);
+  console.log(`✅ Seed finished: Demo account ready (${DEMO_SELLER.email})`);
 }
 
 async function main() {
+  const isClear = process.argv.includes('--clear');
+  if (isClear) {
+    if (process.env.DATABASE_DRIVER === 'prisma' && process.env.DATABASE_URL) {
+      try {
+        await clearPrismaData();
+        return;
+      } catch (err: any) {
+        console.warn('PostgreSQL database not reachable, clearing memory store:', err.message);
+      }
+    }
+    await clearMemoryData();
+    return;
+  }
+
   try {
     await seedPrisma();
   } catch (err: any) {

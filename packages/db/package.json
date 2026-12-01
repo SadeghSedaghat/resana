@@ -9,6 +9,7 @@
     "migrate:dev": "prisma migrate dev",
     "push": "prisma db push",
     "seed": "tsx src/seed.ts",
+    "clear": "tsx src/seed.ts --clear",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },

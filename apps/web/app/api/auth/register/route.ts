@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { registerSchema } from '@resana/shared';
-import { prisma, hashPassword, globalMemoryStore, saveStoreToDisk } from '@resana/db';
+import {
+  prisma,
+  hashPassword,
+  createMemoryUserWithOrganization,
+  createScopedDAL,
+  findMemoryUserByEmail,
+} from '@resana/db';
 import { checkRateLimit } from '@/lib/rate-limiter';
-import crypto from 'crypto';
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-  const rateCheck = checkRateLimit(`register:${ip}`, 5, 60);
+  const rateCheck = checkRateLimit(`register:${ip}`, 10, 60);
 
   if (!rateCheck.allowed) {
     return NextResponse.json(
-      { error: `درخواست‌های بیش از حد مجاز. لطفاً ${rateCheck.retryAfter} ثادیه دیگر مجدداً تلاش کنید.` },
+      { error: `درخواست‌های بیش از حد مجاز. لطفاً ${rateCheck.retryAfter} ثانیه دیگر مجدداً تلاش کنید.` },
       { status: 429 }
     );
   }
@@ -18,73 +23,106 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const data = registerSchema.parse(body);
-
     const passwordHash = await hashPassword(data.password);
 
-    // Try Prisma only if driver is explicitly set to prisma and DATABASE_URL is provided
     if (process.env.DATABASE_DRIVER === 'prisma' && process.env.DATABASE_URL) {
       try {
-        const existing = await prisma.seller.findUnique({
-          where: { email: data.email },
-        });
-
+        const existing = await prisma.user.findUnique({ where: { email: data.email } });
         if (existing) {
           return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
         }
 
-        const seller = await prisma.seller.create({
+        const ownerRole = await prisma.role.upsert({
+          where: { name: 'OWNER' },
+          update: {},
+          create: { name: 'OWNER', description: 'Organization Owner' },
+        });
+
+        const org = await prisma.organization.create({
+          data: {
+            name: data.storeName,
+            slug: `org-${Date.now().toString(36)}`,
+          },
+        });
+
+        const user = await prisma.user.create({
           data: {
             email: data.email,
             passwordHash,
             name: data.name,
-            storeName: data.storeName,
+            memberships: {
+              create: {
+                organizationId: org.id,
+                roleId: ownerRole.id,
+              },
+            },
           },
         });
 
-        return NextResponse.json({
-          success: true,
-          message: 'ثبت‌نام با موفقیت انجام شد.',
-          seller: { id: seller.id, email: seller.email, name: seller.name },
+        const dal = createScopedDAL(org.id, 'prisma');
+        await dal.addActivityLog({
+          actorId: user.id,
+          actorEmail: user.email,
+          action: 'USER_REGISTERED',
+          resource: 'User',
+          resourceId: user.id,
+          ipAddress: ip,
+          metadata: { organizationId: org.id, role: 'OWNER' },
         });
+
+        return NextResponse.json(
+          {
+            success: true,
+            message: 'ثبت‌نام با موفقیت انجام شد.',
+            user: { id: user.id, email: user.email, name: user.name },
+            organization: { id: org.id, name: org.name },
+          },
+          { status: 201 }
+        );
       } catch (err: any) {
         console.error('[Register Error] Prisma create failed:', err.message || err);
       }
     }
 
-    // Check memory store
-    for (const s of globalMemoryStore.sellers.values()) {
-      if (s.email.toLowerCase() === data.email.toLowerCase()) {
-        return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
-      }
+    if (findMemoryUserByEmail(data.email)) {
+      return NextResponse.json({ error: 'کاربری با این ایمیل قبلاً ثبت‌نام کرده است.' }, { status: 400 });
     }
 
-    const id = crypto.randomUUID();
-    const newSeller = {
-      id,
+    const created = createMemoryUserWithOrganization({
       email: data.email,
-      passwordHash,
       name: data.name,
       storeName: data.storeName,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    globalMemoryStore.sellers.set(id, newSeller);
-    saveStoreToDisk();
-
-    return NextResponse.json({
-      success: true,
-      message: 'ثبت‌نام با موفقیت انجام شد.',
-      seller: { id: newSeller.id, email: newSeller.email, name: newSeller.name },
+      passwordHash,
     });
+
+    const dal = createScopedDAL(created.org.id);
+    await dal.addActivityLog({
+      actorId: created.user.id,
+      actorEmail: created.user.email,
+      action: 'USER_REGISTERED',
+      resource: 'User',
+      resourceId: created.user.id,
+      ipAddress: ip,
+      metadata: { organizationId: created.org.id, role: created.role },
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: 'ثبت‌نام با موفقیت انجام شد.',
+        user: { id: created.user.id, email: created.user.email, name: created.user.name },
+        organization: { id: created.org.id, name: created.org.name },
+        seller: { id: created.org.id, email: created.user.email, name: created.user.name },
+      },
+      { status: 201 }
+    );
   } catch (err: any) {
     if (err.errors) {
-      console.error(`[Validation Error] POST /api/auth/register validation failed:`, err.errors.map((e: any) => `${e.path.join('.')}: ${e.message}`).join(' | '));
       return NextResponse.json(
         { error: 'خطای اعتبارسنجی', details: err.errors.map((e: any) => e.message) },
         { status: 400 }
       );
     }
-    console.error(`[Server Error] POST /api/auth/register failed:`, err.message || err);
     return NextResponse.json({ error: err.message || 'خطا در ثبت‌نام' }, { status: 500 });
   }
 }

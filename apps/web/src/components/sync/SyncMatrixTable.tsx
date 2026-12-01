@@ -283,16 +283,7 @@ export function SyncMatrixTable() {
               filterChannel === 'ALL' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            همه مارکت‌ها
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterChannel('DIGIKALA')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
-              filterChannel === 'DIGIKALA' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            دیجی‌کالا
+            همه
           </button>
           <button
             type="button"
@@ -302,15 +293,6 @@ export function SyncMatrixTable() {
             }`}
           >
             باسلام
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterChannel('DIVAR')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
-              filterChannel === 'DIVAR' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            دیوار
           </button>
         </div>
       </div>

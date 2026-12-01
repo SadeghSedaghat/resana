@@ -1,12 +1,17 @@
 import { ChannelType, ListingStatusEnum } from '@resana/shared';
+import { MarketplaceProviderError } from '../errors';
+
+export type SimulatedFailureMode = 'NONE' | 'AUTH' | 'RATE_LIMIT' | 'NETWORK' | 'VALIDATION';
 
 export interface MockListingItem {
   channelListingId: string;
   channel: ChannelType;
+  sku?: string;
   title: string;
   description: string;
-  channelPrice: number; // In channel currency (Rial for Digikala, Toman for Basalam/Divar)
+  channelPrice: number; // In channel currency (Rial for Digikala, Toman for Basalam/Divar/Manual)
   currency: 'RIAL' | 'TOMAN';
+  inventoryQuantity?: number;
   images: string[];
   status: ListingStatusEnum;
   rejectionReason?: string;
@@ -22,23 +27,26 @@ export interface MockChaosConfig {
   rateLimitEnabled: boolean;
   minLatencyMs: number;
   maxLatencyMs: number;
+  simulatedFailures: Partial<Record<ChannelType, SimulatedFailureMode>>;
 }
 
 class MockMarketplaceStore {
   private listings: Map<string, MockListingItem> = new Map();
   private requestCounts: Map<string, { count: number; resetAt: number }> = new Map();
+  private connectedProviders: Set<ChannelType> = new Set(['BASALAM', 'DIVAR', 'DIGIKALA', 'MANUAL']);
 
   public config: MockChaosConfig = {
-    chaosLevel: 0.15,
+    chaosLevel: 0,
     forceReject: false,
     rateLimitEnabled: true,
-    minLatencyMs: 200,
-    maxLatencyMs: 1500,
+    minLatencyMs: 120,
+    maxLatencyMs: 650,
+    simulatedFailures: {},
   };
 
   constructor() {
     if (process.env.MOCK_CHAOS_LEVEL) {
-      this.config.chaosLevel = parseFloat(process.env.MOCK_CHAOS_LEVEL) || 0.15;
+      this.config.chaosLevel = parseFloat(process.env.MOCK_CHAOS_LEVEL) || 0;
     }
     if (process.env.MOCK_FORCE_REJECT === 'true') {
       this.config.forceReject = true;
@@ -53,9 +61,26 @@ class MockMarketplaceStore {
     this.config.forceReject = force;
   }
 
-  /**
-   * Simulate realistic latency (200-1500ms) unless disabled (e.g. during fast tests)
-   */
+  public setSimulatedFailure(channel: ChannelType, mode: SimulatedFailureMode) {
+    if (mode === 'NONE') {
+      delete this.config.simulatedFailures[channel];
+    } else {
+      this.config.simulatedFailures[channel] = mode;
+    }
+  }
+
+  public setConnected(channel: ChannelType, connected: boolean) {
+    if (connected) {
+      this.connectedProviders.add(channel);
+    } else {
+      this.connectedProviders.delete(channel);
+    }
+  }
+
+  public isConnected(channel: ChannelType): boolean {
+    return this.connectedProviders.has(channel);
+  }
+
   public async simulateLatency(skip: boolean = false): Promise<void> {
     if (skip || process.env.NODE_ENV === 'test') return;
     const { minLatencyMs, maxLatencyMs } = this.config;
@@ -63,13 +88,58 @@ class MockMarketplaceStore {
     await new Promise((resolve) => setTimeout(resolve, delay));
   }
 
-  /**
-   * Simulate transient 503 / timeout chaos and 429 rate limits
-   */
   public checkChaos(channel: ChannelType): void {
-    if (process.env.NODE_ENV === 'test') return;
+    // Deterministic failure injection takes precedence (works in tests too!)
+    const injected = this.config.simulatedFailures[channel];
+    if (injected && injected !== 'NONE') {
+      if (injected === 'AUTH') {
+        throw new MarketplaceProviderError({
+          provider: channel,
+          code: 'AUTH_FAILED',
+          category: 'AUTH',
+          httpStatus: 401,
+          retryable: false,
+          message: `Simulated 401 Unauthorized from ${channel}`,
+          messageFa: `خطای احراز هویت شبیه‌سازی‌شده (401) در ${channel}: کلید دسترسی منقضی یا نامعتبر است.`,
+        });
+      }
+      if (injected === 'RATE_LIMIT') {
+        throw new MarketplaceProviderError({
+          provider: channel,
+          code: 'RATE_LIMITED',
+          category: 'RATE_LIMIT',
+          httpStatus: 429,
+          retryable: true,
+          message: `Simulated 429 Too Many Requests from ${channel}`,
+          messageFa: `خطای محدودیت نرخ درخواست شبیه‌سازی‌شده (429) در ${channel}.`,
+        });
+      }
+      if (injected === 'NETWORK') {
+        throw new MarketplaceProviderError({
+          provider: channel,
+          code: 'SERVICE_UNAVAILABLE',
+          category: 'NETWORK',
+          httpStatus: 503,
+          retryable: true,
+          message: `Simulated 503 Service Unavailable from ${channel}`,
+          messageFa: `خطای قطعی موقت شبکه شبیه‌سازی‌شده (503) در ${channel}.`,
+        });
+      }
+      if (injected === 'VALIDATION') {
+        throw new MarketplaceProviderError({
+          provider: channel,
+          code: 'VALIDATION_ERROR',
+          category: 'VALIDATION',
+          httpStatus: 422,
+          retryable: false,
+          message: `Simulated 422 Validation Error from ${channel}`,
+          messageFa: `خطای اعتبارسنجی شبیه‌سازی‌شده (422) از سوی ${channel}: فیلدهای ارسالی رد شدند.`,
+        });
+      }
+    }
 
-    // Rate limit check: max 20 requests per 5 seconds per channel
+    if (process.env.NODE_ENV === 'test' || channel === 'MANUAL') return;
+
     if (this.config.rateLimitEnabled) {
       const now = Date.now();
       const current = this.requestCounts.get(channel) || { count: 0, resetAt: now + 5000 };
@@ -82,24 +152,31 @@ class MockMarketplaceStore {
       this.requestCounts.set(channel, current);
 
       if (current.count > 25) {
-        const error: any = new Error(`سرویس ${channel} به دلیل درخواست‌های متعدد خطای ۴۲۹ (Too Many Requests) صادر کرد.`);
-        error.status = 429;
-        throw error;
+        throw new MarketplaceProviderError({
+          provider: channel,
+          code: 'RATE_LIMITED',
+          category: 'RATE_LIMIT',
+          httpStatus: 429,
+          retryable: true,
+          message: `Rate limit exceeded on ${channel}`,
+          messageFa: `سرویس ${channel} به دلیل درخواست‌های متعدد خطای ۴۲۹ (Too Many Requests) صادر کرد.`,
+        });
       }
     }
 
-    // Chaos level transient failure (HTTP 503 / Timeout)
     if (this.config.chaosLevel > 0 && Math.random() < this.config.chaosLevel) {
       const isTimeout = Math.random() < 0.5;
-      if (isTimeout) {
-        const error: any = new Error(`مهلت اتصال به سرور شبیه‌ساز ${channel} به پایان رسید (Gateway Timeout 504).`);
-        error.status = 504;
-        throw error;
-      } else {
-        const error: any = new Error(`سرویس سرور ${channel} موقتاً در دسترس نیست (Service Unavailable 503).`);
-        error.status = 503;
-        throw error;
-      }
+      throw new MarketplaceProviderError({
+        provider: channel,
+        code: isTimeout ? 'GATEWAY_TIMEOUT' : 'SERVICE_UNAVAILABLE',
+        category: 'NETWORK',
+        httpStatus: isTimeout ? 504 : 503,
+        retryable: true,
+        message: isTimeout ? `Gateway Timeout 504 on ${channel}` : `Service Unavailable 503 on ${channel}`,
+        messageFa: isTimeout
+          ? `مهلت اتصال به سرور شبیه‌ساز ${channel} به پایان رسید (Gateway Timeout 504).`
+          : `سرویس سرور ${channel} موقتاً در دسترس نیست (Service Unavailable 503).`,
+      });
     }
   }
 
@@ -107,11 +184,14 @@ class MockMarketplaceStore {
     this.listings.set(item.channelListingId, item);
   }
 
+  public deleteListing(channelListingId: string): boolean {
+    return this.listings.delete(channelListingId);
+  }
+
   public getListing(channelListingId: string): MockListingItem | undefined {
     const item = this.listings.get(channelListingId);
     if (!item) return undefined;
 
-    // Digikala asynchronous review transition (PENDING_REVIEW -> LIVE / REJECTED)
     if (item.channel === 'DIGIKALA' && item.status === 'PENDING_REVIEW' && item.reviewDelayMs) {
       const elapsed = Date.now() - item.submittedAt.getTime();
       if (elapsed >= item.reviewDelayMs) {
@@ -155,19 +235,16 @@ class MockMarketplaceStore {
   }
 
   public getAllListingsByChannel(channel?: ChannelType): MockListingItem[] {
-    const all = Array.from(this.listings.values()).map((item) => {
-      // Trigger lazy review update
-      return this.getListing(item.channelListingId)!;
-    });
-
-    if (channel) {
-      return all.filter((l) => l.channel === channel);
-    }
+    const all = Array.from(this.listings.values()).map(
+      (item) => this.getListing(item.channelListingId)!
+    );
+    if (channel) return all.filter((l) => l.channel === channel);
     return all.sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
   }
 
   public clear(): void {
     this.listings.clear();
+    this.config.simulatedFailures = {};
   }
 }
 

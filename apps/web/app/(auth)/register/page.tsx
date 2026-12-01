@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
 import { UserPlus, Loader2, AlertCircle, Lock, Mail, User, Store } from 'lucide-react';
 import { signIn } from 'next-auth/react';
+import { RasanaLogo } from '@/components/ui/RasanaLogo';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -62,12 +63,9 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-2.5">
           <Link href="/" className="inline-block group">
-            <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground mx-auto flex items-center justify-center font-black text-2xl shadow-sm transition-transform group-hover:scale-105">
-              ر
-            </div>
-            <h1 className="text-3xl font-black tracking-tight text-primary mt-2">رسانا</h1>
+            <RasanaLogo variant="full" size="lg" className="mx-auto transition-transform group-hover:scale-103" />
           </Link>
           <p className="text-sm text-foreground font-medium">
             یک‌بار ثبت، <span className="text-primary font-bold">همه‌جا منتشر</span>

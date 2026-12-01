@@ -13,13 +13,18 @@ export function Breadcrumbs() {
     products: 'محصولات',
     new: 'ثبت کالای جدید',
     edit: 'ویرایش کالا',
-    connections: 'اتصال مارکت‌ها',
-    sync: 'وضعیت همگام‌سازی',
-    'mock-control': 'شبیه‌ساز مارکت‌ها',
+    import: 'ورود گروهی CSV/Excel',
+    orders: 'سفارشات',
+    'ai-assistant': 'دستیار هوش مصنوعی',
+    basalam: 'غرفه باسلام',
+    sync: 'موتور همگام‌سازی',
+    activity: 'گزارش فعالیت‌ها',
+    settings: 'تنظیمات و تیم',
+    'mock-control': 'کنترل شبیه‌ساز',
+    'api-docs': 'مستندات API',
   };
 
   const segments = pathname.split('/').filter(Boolean);
-
   if (segments.length === 0 || segments[0] === 'overview') {
     return null;
   }
@@ -28,13 +33,13 @@ export function Breadcrumbs() {
     <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4 font-semibold text-start">
       <Link href="/overview" className="hover:text-primary transition-colors flex items-center gap-1">
         <Home className="w-3.5 h-3.5" />
-        <span>خانه</span>
+        <span>پیشخوان</span>
       </Link>
 
       {segments.map((seg, idx) => {
         const isLast = idx === segments.length - 1;
         const href = `/${segments.slice(0, idx + 1).join('/')}`;
-        const label = labels[seg] || seg;
+        const label = labels[seg] || (seg.length > 20 ? `${seg.slice(0, 8)}...` : seg);
 
         return (
           <React.Fragment key={href}>

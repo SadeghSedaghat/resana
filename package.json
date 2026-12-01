@@ -13,6 +13,7 @@
     "db:generate": "pnpm --filter @resana/db generate",
     "db:migrate": "pnpm --filter @resana/db migrate",
     "db:seed": "pnpm --filter @resana/db seed",
+    "db:clear": "pnpm --filter @resana/db clear",
     "demo": "pnpm --filter @resana/db seed"
   },
   "devDependencies": {

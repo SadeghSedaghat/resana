@@ -36,7 +36,7 @@ export default function MockControlPage() {
   const [forceReject, setForceReject] = useState<boolean>(false);
   const [listings, setListings] = useState<MockListing[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<ChannelType>('DIGIKALA');
+  const [activeTab, setActiveTab] = useState<ChannelType>('BASALAM');
   const [isUpdating, setIsUpdating] = useState(false);
 
   const { showToast } = useToast();
@@ -288,28 +288,12 @@ export default function MockControlPage() {
           {/* Market Tabs */}
           <div className="flex items-center gap-1 bg-secondary/80 p-1 rounded-xl text-xs font-medium">
             <button
-              onClick={() => setActiveTab('DIGIKALA')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                activeTab === 'DIGIKALA' ? 'bg-card text-foreground font-bold shadow-xs' : 'text-muted-foreground'
-              }`}
-            >
-              دیجی‌کالا ({toPersianDigits(listings.filter((l) => l.channel === 'DIGIKALA').length)})
-            </button>
-            <button
               onClick={() => setActiveTab('BASALAM')}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
                 activeTab === 'BASALAM' ? 'bg-card text-foreground font-bold shadow-xs' : 'text-muted-foreground'
               }`}
             >
               باسلام ({toPersianDigits(listings.filter((l) => l.channel === 'BASALAM').length)})
-            </button>
-            <button
-              onClick={() => setActiveTab('DIVAR')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                activeTab === 'DIVAR' ? 'bg-card text-foreground font-bold shadow-xs' : 'text-muted-foreground'
-              }`}
-            >
-              دیوار ({toPersianDigits(listings.filter((l) => l.channel === 'DIVAR').length)})
             </button>
           </div>
         </div>

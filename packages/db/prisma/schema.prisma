@@ -7,16 +7,25 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum RoleName {
+  OWNER
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
 enum ProductStatus {
   DRAFT
   ACTIVE
   ARCHIVED
+  OUT_OF_STOCK
 }
 
 enum ChannelType {
   DIGIKALA
   BASALAM
   DIVAR
+  MANUAL
 }
 
 enum ChannelAccountStatus {
@@ -39,6 +48,10 @@ enum SyncJobType {
   CREATE
   UPDATE
   PRICE
+  INVENTORY
+  DELETE
+  FULL_SYNC
+  FETCH_ORDERS
 }
 
 enum SyncJobStatus {
@@ -46,6 +59,7 @@ enum SyncJobStatus {
   PROCESSING
   COMPLETED
   FAILED
+  CANCELLED
 }
 
 enum LogLevel {
@@ -54,37 +68,174 @@ enum LogLevel {
   ERROR
 }
 
-model Seller {
-  id           String           @id @default(uuid())
-  email        String           @unique
-  passwordHash String
-  name         String
-  storeName    String
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-  products     Product[]
-  accounts     ChannelAccount[]
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum ImportJobStatus {
+  PENDING
+  VALIDATED
+  COMPLETED
+  FAILED
+}
+
+enum AIContentStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EDITED
+}
+
+model User {
+  id                  String                @id @default(uuid())
+  email               String                @unique
+  passwordHash        String
+  name                String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  deletedAt           DateTime?
+
+  memberships         OrganizationMember[]
+  passwordResetTokens PasswordResetToken[]
+  activityLogs        ActivityLog[]
+  importJobs          ImportJob[]
+  aiGenerations       AIContentGeneration[]
 
   @@index([email])
+  @@index([deletedAt])
+}
+
+model Organization {
+  id                  String                  @id @default(uuid())
+  name                String
+  slug                String                  @unique
+  plan                String                  @default("PRO_MVP")
+  syncIntervalMinutes Int                     @default(30)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  deletedAt           DateTime?
+
+  members             OrganizationMember[]
+  products            Product[]
+  connections         MarketplaceConnection[]
+  customers           Customer[]
+  orders              Order[]
+  syncJobs            SyncJob[]
+  activityLogs        ActivityLog[]
+  importJobs          ImportJob[]
+  aiGenerations       AIContentGeneration[]
+
+  @@index([slug])
+  @@index([deletedAt])
+}
+
+model Role {
+  id          String               @id @default(uuid())
+  name        RoleName             @unique
+  description String?
+  members     OrganizationMember[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  code        String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  userId         String
+  organizationId String
+  roleId         String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id       String     @id
+  slug     String     @unique
+  nameFa   String
+  nameEn   String
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
 }
 
 model Product {
-  id          String           @id @default(uuid())
-  sellerId    String
-  title       String
-  description String           @db.Text
-  basePrice   Int              // Base price in Toman
-  categoryId  String           @default("cat-digital")
-  status      ProductStatus    @default(ACTIVE)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id                String                      @id @default(uuid())
+  organizationId    String
+  sku               String
+  title             String
+  description       String                      @db.Text
+  price             Decimal                     @db.Decimal(18, 2)
+  originalPrice     Decimal?                    @db.Decimal(18, 2)
+  inventoryQuantity Int                         @default(0)
+  categoryId        String                      @default("cat-digital")
+  status            ProductStatus               @default(ACTIVE)
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  deletedAt         DateTime?
 
-  seller      Seller           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  images      ProductImage[]
-  listings    ChannelListing[]
+  organization      Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category          Category                    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images            ProductImage[]
+  attributes        ProductAttribute[]
+  mappings          MarketplaceProductMapping[]
+  orderItems        OrderItem[]
+  aiGenerations     AIContentGeneration[]
 
-  @@index([sellerId])
+  @@unique([organizationId, sku])
+  @@index([organizationId])
   @@index([status])
+  @@index([categoryId])
+  @@index([deletedAt])
 }
 
 model ProductImage {
@@ -102,77 +253,237 @@ model ProductImage {
   @@index([order])
 }
 
-model ChannelAccount {
-  id                   String               @id @default(uuid())
-  sellerId             String
-  channel              ChannelType
-  encryptedCredentials String               @db.Text
-  status               ChannelAccountStatus @default(CONNECTED)
-  connectedAt          DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+model ProductAttribute {
+  id        String   @id @default(uuid())
+  productId String
+  name      String
+  value     String
+  createdAt DateTime @default(now())
 
-  seller               Seller               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@unique([sellerId, channel])
-  @@index([sellerId])
+  @@index([productId])
 }
 
-model ChannelListing {
-  id               String        @id @default(uuid())
-  productId        String
-  channel          ChannelType
-  channelListingId String?
-  status           ListingStatus @default(DRAFT)
-  lastSyncedAt     DateTime?
-  lastError        String?       @db.Text
-  rejectionReason  String?       @db.Text
-  expiresAt        DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+model MarketplaceConnection {
+  id                   String                      @id @default(uuid())
+  organizationId       String
+  provider             ChannelType
+  status               ChannelAccountStatus        @default(CONNECTED)
+  encryptedCredentials String                      @db.Text
+  lastSyncedAt         DateTime?
+  lastError            String?                     @db.Text
+  metadata             String?                     @db.Text
+  connectedAt          DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
 
-  product          Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
-  syncJobs         SyncJob[]
-  syncLogs         SyncLog[]
+  organization         Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  mappings             MarketplaceProductMapping[]
+  syncJobs             SyncJob[]
 
-  @@unique([productId, channel])
+  @@unique([organizationId, provider])
+  @@index([organizationId])
+}
+
+model MarketplaceProductMapping {
+  id              String                @id @default(uuid())
+  productId       String
+  connectionId    String?
+  provider        ChannelType
+  externalId      String?
+  status          ListingStatus         @default(DRAFT)
+  externalPrice   Decimal?              @db.Decimal(18, 2)
+  lastSyncedAt    DateTime?
+  lastError       String?               @db.Text
+  rejectionReason String?               @db.Text
+  expiresAt       DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  product         Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  connection      MarketplaceConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  syncJobs        SyncJob[]
+  syncLogs        SyncLog[]
+
+  @@unique([productId, provider])
   @@index([productId])
-  @@index([channel])
+  @@index([provider])
   @@index([status])
+}
+
+model Customer {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  phone          String
+  email          String?
+  city           String       @default("تهران")
+  address        String       @db.Text
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  orders         Order[]
+
+  @@index([organizationId])
+  @@index([phone])
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  organizationId  String
+  customerId      String
+  orderNumber     String
+  sourceProvider  ChannelType   @default(MANUAL)
+  externalOrderId String?
+  status          OrderStatus   @default(PENDING)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  totalAmount     Decimal       @db.Decimal(18, 2)
+  shippingMethod  String        @default("پست پیشتاز")
+  trackingCode    String?
+  shippingAddress String        @db.Text
+  notes           String?       @db.Text
+  orderedAt       DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+
+  @@unique([organizationId, orderNumber])
+  @@index([organizationId])
+  @@index([status])
+  @@index([sourceProvider])
+  @@index([orderedAt])
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  productId  String?
+  sku        String
+  title      String
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(18, 2)
+  totalPrice Decimal  @db.Decimal(18, 2)
+
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model SyncJob {
-  id             String        @id @default(uuid())
-  listingId      String
-  type           SyncJobType
-  payload        String        @db.Text // JSON string of ProductPayload or changes
-  attempts       Int           @default(0)
-  status         SyncJobStatus @default(PENDING)
-  idempotencyKey String        @unique
-  result         String?       @db.Text // JSON string of result or error
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id             String                     @id @default(uuid())
+  organizationId String
+  connectionId   String?
+  mappingId      String?
+  provider       ChannelType
+  operation      SyncJobType
+  status         SyncJobStatus              @default(PENDING)
+  payload        String                     @db.Text
+  retryCount     Int                        @default(0)
+  maxRetries     Int                        @default(3)
+  idempotencyKey String                     @unique
+  errorMessage   String?                    @db.Text
+  result         String?                    @db.Text
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
 
-  listing        ChannelListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  organization   Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  connection     MarketplaceConnection?     @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  mapping        MarketplaceProductMapping? @relation(fields: [mappingId], references: [id], onDelete: Cascade)
   logs           SyncLog[]
 
-  @@index([listingId])
+  @@index([organizationId])
+  @@index([mappingId])
   @@index([status])
-  @@index([idempotencyKey])
+  @@index([provider])
 }
 
 model SyncLog {
-  id        String    @id @default(uuid())
-  jobId     String?
-  listingId String?
-  level     LogLevel  @default(INFO)
-  message   String    @db.Text
-  meta      String?   @db.Text // JSON string
-  createdAt DateTime  @default(now())
+  id        String                     @id @default(uuid())
+  syncJobId String?
+  mappingId String?
+  level     LogLevel                   @default(INFO)
+  message   String                     @db.Text
+  meta      String?                    @db.Text
+  createdAt DateTime                   @default(now())
 
-  job       SyncJob?        @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  listing   ChannelListing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  syncJob   SyncJob?                   @relation(fields: [syncJobId], references: [id], onDelete: Cascade)
+  mapping   MarketplaceProductMapping? @relation(fields: [mappingId], references: [id], onDelete: Cascade)
 
-  @@index([jobId])
-  @@index([listingId])
+  @@index([syncJobId])
+  @@index([mappingId])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  actorId        String?
+  actorEmail     String?
+  action         String
+  resource       String
+  resourceId     String?
+  result         String       @default("SUCCESS")
+  ipAddress      String?
+  metadata       String?      @db.Text
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model ImportJob {
+  id             String          @id @default(uuid())
+  organizationId String
+  userId         String
+  filename       String
+  format         String
+  status         ImportJobStatus @default(PENDING)
+  totalRows      Int             @default(0)
+  validRows      Int             @default(0)
+  importedRows   Int             @default(0)
+  failedRows     Int             @default(0)
+  errorsJson     String?         @db.Text
+  createdAt      DateTime        @default(now())
+  completedAt    DateTime?
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([createdAt])
+}
+
+model AIContentGeneration {
+  id                  String          @id @default(uuid())
+  organizationId      String
+  userId              String
+  productId           String?
+  providerMode        String          @default("DEMO")
+  taskType            String
+  promptInput         String          @db.Text
+  generatedOutputJson String          @db.Text
+  status              AIContentStatus @default(PENDING)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product             Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([productId])
   @@index([createdAt])
 }

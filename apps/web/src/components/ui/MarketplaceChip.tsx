@@ -15,23 +15,23 @@ export function MarketplaceChip({
   className = '',
 }: MarketplaceChipProps) {
   const ch = channel.toUpperCase() as ChannelType;
-  const meta = CHANNELS[ch] || { nameFa: channel };
+  const meta = CHANNELS[ch] || { nameFa: channel, isSimulated: true };
 
   let colorClasses = 'bg-secondary text-foreground border-border';
   let dotColor = 'bg-primary';
 
   if (ch === 'DIGIKALA') {
-    // Digikala red-orange
-    colorClasses = 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20';
+    colorClasses = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
     dotColor = 'bg-rose-500';
   } else if (ch === 'BASALAM') {
-    // Basalam emerald
-    colorClasses = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20';
-    dotColor = 'bg-emerald-500';
+    colorClasses = 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+    dotColor = 'bg-orange-500';
   } else if (ch === 'DIVAR') {
-    // Divar dark red / crimson
-    colorClasses = 'bg-red-700/10 text-red-800 dark:text-red-300 border-red-700/20';
-    dotColor = 'bg-red-700';
+    colorClasses = 'bg-red-500/15 text-red-300 border-red-500/30';
+    dotColor = 'bg-red-500';
+  } else if (ch === 'MANUAL') {
+    colorClasses = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    dotColor = 'bg-emerald-400';
   }
 
   const sizeClasses =
@@ -43,10 +43,16 @@ export function MarketplaceChip({
     <span
       className={`inline-flex items-center border font-bold transition-colors select-none ${sizeClasses} ${colorClasses} ${className}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+      {ch === 'BASALAM' ? (
+        <span className="w-3.5 h-3.5 rounded-sm bg-white p-0.5 inline-flex items-center justify-center shrink-0">
+          <img src="/images/basalam-mark.png" alt="باسلام" className="w-full h-full object-contain" />
+        </span>
+      ) : (
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+      )}
       <span>{meta.nameFa}</span>
-      {showBadge && (
-        <span className="text-[9px] opacity-75 font-normal ms-0.5">شبیه‌ساز</span>
+      {showBadge && meta.isSimulated && (
+        <span className="text-[9px] opacity-80 font-normal ms-0.5">Demo</span>
       )}
     </span>
   );

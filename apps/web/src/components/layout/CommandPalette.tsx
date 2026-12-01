@@ -6,14 +6,17 @@ import {
   Search,
   LayoutDashboard,
   Package,
+  ShoppingCart,
   PlusCircle,
-  Network,
+  Store,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
-  HelpCircle,
+  History,
+  Settings,
+  FileSpreadsheet,
+  FileCode2,
   X,
-  ArrowLeft,
 } from 'lucide-react';
 
 interface CommandItem {
@@ -31,7 +34,6 @@ export function CommandPalette() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const router = useRouter();
 
-  // Global Ctrl+K / Cmd+K listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
@@ -47,70 +49,22 @@ export function CommandPalette() {
   }, []);
 
   const commands: CommandItem[] = [
-    {
-      id: 'nav-overview',
-      title: 'پیشخوان (Overview)',
-      description: 'مشاهده آمار فروشگاه و چک‌لیست راه‌اندازی',
-      category: 'صفحات',
-      icon: LayoutDashboard,
-      action: () => router.push('/overview'),
-    },
-    {
-      id: 'nav-products',
-      title: 'لیست محصولات',
-      description: 'انبار کالاها و انتشار متمرکز',
-      category: 'صفحات',
-      icon: Package,
-      action: () => router.push('/products'),
-    },
-    {
-      id: 'nav-new-product',
-      title: 'ثبت کالای جدید',
-      description: 'افزودن محصول جدید با بررسی زنده قوانین',
-      category: 'عملیات سریع',
-      icon: PlusCircle,
-      action: () => router.push('/products/new'),
-    },
-    {
-      id: 'nav-sync',
-      title: 'داشبورد همگام‌سازی (Sync Matrix)',
-      description: 'پایش وضعیت زنده صف و تایید ناظران',
-      category: 'صفحات',
-      icon: RefreshCw,
-      action: () => router.push('/sync'),
-    },
-    {
-      id: 'nav-connections',
-      title: 'اتصال مارکت‌پلیس‌ها',
-      description: 'مدیریت کلیدهای دیجی‌کالا، باسلام و دیوار',
-      category: 'صفحات',
-      icon: Network,
-      action: () => router.push('/connections'),
-    },
-    {
-      id: 'nav-mock',
-      title: 'تنظیمات شبیه‌ساز و آزمون آشوب',
-      description: 'آزمایش سناریوهای تاخیر و خطای ۵۰۳',
-      category: 'صفحات',
-      icon: SlidersHorizontal,
-      action: () => router.push('/mock-control'),
-    },
-    {
-      id: 'act-tour',
-      title: 'شروع مجدد تور راهنما',
-      description: 'آشنایی مجدد با امکانات رسانا',
-      category: 'عملیات سریع',
-      icon: HelpCircle,
-      action: () => {
-        if (typeof window !== 'undefined' && (window as any).__replayResanaTour) {
-          (window as any).__replayResanaTour();
-        }
-      },
-    },
+    { id: 'nav-overview', title: 'پیشخوان', description: 'خلاصه وضعیت فروشگاه و گزارش اتصال باسلام', category: 'صفحات', icon: LayoutDashboard, action: () => router.push('/overview') },
+    { id: 'nav-products', title: 'محصولات', description: 'کالاها، قیمت و موجودی فروشگاه', category: 'صفحات', icon: Package, action: () => router.push('/products') },
+    { id: 'nav-ai', title: 'دستیار نوشتن متن کالا', description: 'پیشنهاد عنوان و توضیحات جذاب برای کالاها', category: 'صفحات', icon: Sparkles, action: () => router.push('/ai-assistant') },
+    { id: 'nav-sync', title: 'وضعیت ارسال خودکار', description: 'پیگیری ارسال کالاها به باسلام و تلاش مجدد', category: 'صفحات', icon: RefreshCw, action: () => router.push('/sync') },
+    { id: 'nav-activity', title: 'تاریخچه کارها', description: 'گزارش کارهای انجام‌شده در فروشگاه', category: 'صفحات', icon: History, action: () => router.push('/activity') },
+    { id: 'nav-settings', title: 'تنظیمات فروشگاه و همکاران', description: 'اطلاعات فروشگاه و دسترسی همکاران', category: 'صفحات', icon: Settings, action: () => router.push('/settings') },
+    { id: 'act-new-product', title: 'افزودن محصول جدید', description: 'ثبت کالای تازه در فروشگاه', category: 'عملیات سریع', icon: PlusCircle, action: () => router.push('/products/new') },
+    { id: 'act-import', title: 'ثبت گروهی با اکسل', description: 'ورود چند محصول هم‌زمان با فایل اکسل', category: 'عملیات سریع', icon: FileSpreadsheet, action: () => router.push('/products/import') },
+    { id: 'act-basalam', title: 'مدیریت غرفه باسلام', description: 'اتصال به غرفه باسلام و مشاهده کالاهای آپلود شده', category: 'عملیات سریع', icon: Store, action: () => router.push('/basalam') },
+    { id: 'act-mock', title: 'بخش آزمایش وضعیت‌های سیستم', description: 'آزمایش رفتار سیستم هنگام خطاهای شبکه', category: 'عملیات سریع', icon: SlidersHorizontal, action: () => router.push('/mock-control') },
   ];
 
-  const filtered = commands.filter((c) =>
-    c.title.includes(query.trim()) || c.description.includes(query.trim())
+  const filtered = commands.filter(
+    (c) =>
+      c.title.toLowerCase().includes(query.trim().toLowerCase()) ||
+      c.description.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   useEffect(() => {
@@ -129,15 +83,12 @@ export function CommandPalette() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filtered.length - 1));
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && filtered[selectedIndex]) {
       e.preventDefault();
-      if (filtered[selectedIndex]) {
-        handleExecute(filtered[selectedIndex]);
-      }
+      handleExecute(filtered[selectedIndex]);
     }
   };
 
-  // Expose opener globally
   useEffect(() => {
     (window as any).__openCommandPalette = () => setIsOpen(true);
   }, []);
@@ -145,18 +96,17 @@ export function CommandPalette() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-      <div className="bg-card border border-border rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden text-start animate-in zoom-in-95">
-        {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border bg-secondary/30">
-          <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/70 backdrop-blur-sm p-4 animate-in fade-in">
+      <div className="bg-card border border-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden text-start animate-in zoom-in-95">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-secondary/50">
+          <Search className="w-4 h-4 text-primary shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDownNav}
-            placeholder="جستجو در بخش‌ها، محصولات و عملیات سریع... (Ctrl+K)"
-            className="flex-1 bg-transparent text-sm focus:outline-none font-medium text-foreground"
+            placeholder="جستجو در صفحات و عملیات سریع... (Ctrl+K)"
+            className="flex-1 bg-transparent text-xs focus:outline-none font-medium text-foreground"
             autoFocus
           />
           <button
@@ -168,56 +118,40 @@ export function CommandPalette() {
           </button>
         </div>
 
-        {/* Results List */}
         <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-xs text-muted-foreground">
-              موردی مطابق با جستجوی شما یافت نشد.
+              موردی یافت نشد.
             </div>
           ) : (
             filtered.map((item, idx) => {
               const Icon = item.icon;
               const isSelected = idx === selectedIndex;
-
               return (
                 <div
                   key={item.id}
                   onClick={() => handleExecute(item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'hover:bg-secondary text-foreground'
-                  }`}
+                  className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary text-foreground'
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                        isSelected
-                          ? 'bg-white/20 text-white'
-                          : 'bg-secondary text-muted-foreground'
-                      }`}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center ${isSelected ? 'bg-black/20' : 'bg-secondary text-primary'
+                        }`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                     <div>
                       <span className="text-xs font-bold block">{item.title}</span>
-                      <span
-                        className={`text-[11px] block mt-0.5 ${
-                          isSelected ? 'text-white/80' : 'text-muted-foreground'
-                        }`}
-                      >
+                      <span className={`text-[10px] block ${isSelected ? 'opacity-80' : 'text-muted-foreground'}`}>
                         {item.description}
                       </span>
                     </div>
                   </div>
-
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      isSelected
-                        ? 'bg-white/20 text-white'
-                        : 'bg-secondary text-muted-foreground'
-                    }`}
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-black/20' : 'bg-secondary text-muted-foreground'
+                      }`}
                   >
                     {item.category}
                   </span>
@@ -227,10 +161,9 @@ export function CommandPalette() {
           )}
         </div>
 
-        {/* Footer shortcuts */}
-        <div className="px-4 py-2.5 bg-secondary/40 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
-          <span>انتخاب: Enter · جابجایی: ↑ ↓</span>
-          <span>بستن: Esc</span>
+        <div className="px-4 py-2 bg-secondary/50 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground font-mono">
+          <span>Enter: انتخاب · ↑ ↓: جابجایی</span>
+          <span>Esc: بستن</span>
         </div>
       </div>
     </div>

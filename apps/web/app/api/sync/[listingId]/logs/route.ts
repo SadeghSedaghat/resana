@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentSeller } from '@/lib/session';
-import { createScopedDAL } from '@resana/db';
+import { requireApiPermission } from '@/lib/session';
+import { createScopedDAL, TenantAccessDeniedError } from '@resana/db';
 
-export async function GET(req: NextRequest, { params }: { params: { listingId: string } }) {
-  const seller = await getCurrentSeller();
-  if (!seller) {
-    return NextResponse.json({ error: 'احراز هویت الزامی است.' }, { status: 401 });
+export async function GET(_req: NextRequest, { params }: { params: { listingId: string } }) {
+  const auth = await requireApiPermission('sync:read');
+  if (auth.errorResponse) return auth.errorResponse;
+
+  try {
+    const dal = createScopedDAL(auth.ctx.organizationId);
+    const logs = await dal.getSyncLogs(params.listingId);
+    return NextResponse.json({ logs });
+  } catch (err: any) {
+    if (err instanceof TenantAccessDeniedError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    return NextResponse.json({ error: 'خطا در دریافت لاگ‌ها' }, { status: 500 });
   }
-
-  const dal = createScopedDAL(seller.id);
-  const logs = await dal.getSyncLogs(params.listingId);
-
-  return NextResponse.json({ logs });
 }

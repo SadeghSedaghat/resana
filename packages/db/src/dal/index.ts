@@ -19,12 +19,12 @@ export function setDefaultDALDriver(driver: DALDriver) {
 
 /**
  * Single shared factory for tenant-scoped data access.
- * Guarantees every query in the application is strictly scoped to the authenticated sellerId.
+ * Guarantees every query in the application is strictly scoped to the authenticated organizationId.
  */
-export function createScopedDAL(sellerId: string, driver?: DALDriver): IScopedDAL {
+export function createScopedDAL(organizationId: string, driver?: DALDriver): IScopedDAL {
   const chosenDriver = driver || defaultDriver;
   if (chosenDriver === 'prisma' && process.env.DATABASE_URL) {
-    return new PrismaScopedDAL(sellerId, prisma);
+    return new PrismaScopedDAL(organizationId, prisma);
   }
-  return new MemoryScopedDAL(sellerId);
+  return new MemoryScopedDAL(organizationId);
 }

@@ -1,4 +1,4 @@
-import { ChannelType } from '@resana/shared';
+import { ALL_CHANNELS, ChannelType } from '@resana/shared';
 import { logger } from './logger';
 
 export type CircuitState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
@@ -13,10 +13,10 @@ interface CircuitInfo {
 export class ChannelCircuitBreaker {
   private circuits: Map<ChannelType, CircuitInfo> = new Map();
   private readonly failureThreshold: number = 4;
-  private readonly coolDownMs: number = 15000; // 15 seconds
+  private readonly coolDownMs: number = 15000;
 
   constructor() {
-    for (const ch of ['DIGIKALA', 'BASALAM', 'DIVAR'] as ChannelType[]) {
+    for (const ch of ALL_CHANNELS) {
       this.circuits.set(ch, {
         state: 'CLOSED',
         consecutiveFailures: 0,
@@ -26,8 +26,17 @@ export class ChannelCircuitBreaker {
     }
   }
 
+  private ensureCircuit(channel: ChannelType): CircuitInfo {
+    let info = this.circuits.get(channel);
+    if (!info) {
+      info = { state: 'CLOSED', consecutiveFailures: 0, lastFailureTime: 0, openedAt: 0 };
+      this.circuits.set(channel, info);
+    }
+    return info;
+  }
+
   public check(channel: ChannelType): void {
-    const circuit = this.circuits.get(channel)!;
+    const circuit = this.ensureCircuit(channel);
     const now = Date.now();
 
     if (circuit.state === 'OPEN') {
@@ -36,13 +45,15 @@ export class ChannelCircuitBreaker {
         logger.warn({ channel }, `Circuit breaker for channel ${channel} transitioned to HALF_OPEN`);
       } else {
         const remaining = Math.ceil((this.coolDownMs - (now - circuit.openedAt)) / 1000);
-        throw new Error(`Circuit breaker for channel ${channel} is OPEN due to repeated failures (Circuit Breaker OPEN). Retry permitted after ${remaining}s.`);
+        throw new Error(
+          `Circuit breaker for channel ${channel} is OPEN due to repeated failures (Circuit Breaker OPEN). Retry permitted after ${remaining}s.`
+        );
       }
     }
   }
 
   public recordSuccess(channel: ChannelType): void {
-    const circuit = this.circuits.get(channel)!;
+    const circuit = this.ensureCircuit(channel);
     if (circuit.state !== 'CLOSED') {
       logger.info({ channel }, `Circuit breaker for channel ${channel} reset to CLOSED`);
     }
@@ -51,7 +62,7 @@ export class ChannelCircuitBreaker {
   }
 
   public recordFailure(channel: ChannelType): void {
-    const circuit = this.circuits.get(channel)!;
+    const circuit = this.ensureCircuit(channel);
     circuit.consecutiveFailures++;
     circuit.lastFailureTime = Date.now();
 
@@ -66,11 +77,17 @@ export class ChannelCircuitBreaker {
   }
 
   public getState(channel: ChannelType): CircuitState {
-    const circuit = this.circuits.get(channel)!;
-    return circuit.state;
+    return this.ensureCircuit(channel).state;
   }
 
-  public reset(): void {
+  public reset(channel?: ChannelType): void {
+    if (channel) {
+      const info = this.ensureCircuit(channel);
+      info.state = 'CLOSED';
+      info.consecutiveFailures = 0;
+      info.openedAt = 0;
+      return;
+    }
     for (const info of this.circuits.values()) {
       info.state = 'CLOSED';
       info.consecutiveFailures = 0;

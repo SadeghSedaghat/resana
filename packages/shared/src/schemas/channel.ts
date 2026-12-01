@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const channelEnum = z.enum(['DIGIKALA', 'BASALAM', 'DIVAR']);
+export const channelEnum = z.enum(['DIGIKALA', 'BASALAM', 'DIVAR', 'MANUAL']);
 export type ChannelEnum = z.infer<typeof channelEnum>;
 
 export const listingStatusEnum = z.enum([
@@ -14,10 +14,24 @@ export const listingStatusEnum = z.enum([
 ]);
 export type ListingStatusEnum = z.infer<typeof listingStatusEnum>;
 
-export const syncJobTypeEnum = z.enum(['CREATE', 'UPDATE', 'PRICE']);
+export const syncJobTypeEnum = z.enum([
+  'CREATE',
+  'UPDATE',
+  'PRICE',
+  'INVENTORY',
+  'DELETE',
+  'FULL_SYNC',
+  'FETCH_ORDERS',
+]);
 export type SyncJobTypeEnum = z.infer<typeof syncJobTypeEnum>;
 
-export const syncJobStatusEnum = z.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED']);
+export const syncJobStatusEnum = z.enum([
+  'PENDING',
+  'PROCESSING',
+  'COMPLETED',
+  'FAILED',
+  'CANCELLED',
+]);
 export type SyncJobStatusEnum = z.infer<typeof syncJobStatusEnum>;
 
 export const connectChannelSchema = z.object({

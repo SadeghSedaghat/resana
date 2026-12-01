@@ -4,117 +4,110 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Vazirmatn';
-  src: local('Vazirmatn'), local('Vazir'), local('Tahoma'), system-ui, sans-serif;
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* ==========================================================================
-   BRAND TOKENS (Amadast / Rasana Design System)
+   RASANA DESIGN SYSTEM TOKENS (Emerald & Saffron Forest Palette — Matched to Logo)
+   Deep Forest: #081612 | Secondary: #0F241D | Surface: #152E25 | Border: #2A483E
+   Primary Emerald: #15C27D | Secondary Saffron Amber: #FA940F
    ========================================================================== */
 :root {
   --font-sans: 'Vazirmatn', system-ui, -apple-system, sans-serif;
 
-  --background: 0 0% 97%;            /* #F8F8F8 off-white page */
-  --foreground: 0 0% 10%;            /* #1A1A1A soft black */
+  --background: 160 25% 97%;
+  --foreground: 168 60% 10%;
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 10%;
-  --primary: 14 100% 57%;            /* #FF5722 brand orange */
+  --card-foreground: 168 60% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 168 60% 10%;
+  --primary: 158 84% 34%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 100%;
-  --secondary-foreground: 0 0% 10%;
-  --muted: 0 0% 94%;
-  --muted-foreground: 240 3% 45%;    /* readable gray for secondary text */
-  --accent: 14 100% 96%;             /* very light orange tint for hovers/selected rows */
-  --accent-foreground: 14 90% 40%;
-  --border: 0 0% 90%;
-  --input: 0 0% 85%;
-  --ring: 14 100% 57%;
-  --radius: 0.625rem;                /* ~10px */
-  --success: 142 65% 38%;
-  --warning: 38 95% 50%;
-  --destructive: 0 78% 52%;
-  --brand-gradient: linear-gradient(135deg, #FF9A1F 0%, #F57C00 100%);
-  --brand-glow: radial-gradient(circle at 0% 100%, hsl(20 100% 92% / 0.8), transparent 55%);
+  --secondary: 160 20% 92%;
+  --secondary-foreground: 168 60% 10%;
+  --muted: 160 20% 93%;
+  --muted-foreground: 166 18% 40%;
+  --accent: 34 94% 50%;
+  --accent-foreground: 0 0% 100%;
+  --border: 162 20% 85%;
+  --input: 162 20% 82%;
+  --ring: 158 84% 38%;
+  --radius: 0.75rem;
+  --success: 142 71% 45%;
+  --warning: 38 92% 50%;
+  --destructive: 0 84% 60%;
+  --brand-gradient: linear-gradient(135deg, #008B5E 0%, #F59E0B 100%);
+  --brand-glow: radial-gradient(circle at 15% 0%, rgba(16, 185, 129, 0.14), transparent 50%),
+    radial-gradient(circle at 85% 100%, rgba(245, 158, 11, 0.14), transparent 50%);
 }
 
 .dark {
-  --background: 0 0% 9%;
-  --foreground: 0 0% 95%;
-  --card: 0 0% 12%;
-  --card-foreground: 0 0% 95%;
-  --primary: 14 100% 57%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 15%;
-  --secondary-foreground: 0 0% 95%;
-  --muted: 0 0% 16%;
-  --muted-foreground: 240 5% 65%;
-  --accent: 14 50% 18%;
-  --accent-foreground: 14 100% 70%;
-  --border: 0 0% 20%;
-  --input: 0 0% 24%;
-  --ring: 14 100% 57%;
-  --radius: 0.625rem;
-  --success: 142 65% 45%;
-  --warning: 38 95% 55%;
-  --destructive: 0 78% 60%;
-  --brand-gradient: linear-gradient(135deg, #FF9A1F 0%, #F57C00 100%);
-  --brand-glow: radial-gradient(circle at 0% 100%, hsl(20 50% 15% / 0.8), transparent 55%);
+  --background: 164 46% 6%;          /* #081612 */
+  --foreground: 160 15% 96%;         /* #F3F6F5 */
+  --card: 164 32% 13%;               /* #152E25 */
+  --card-foreground: 160 15% 96%;    /* #F3F6F5 */
+  --popover: 164 32% 13%;            /* #152E25 */
+  --popover-foreground: 160 15% 96%;
+  --primary: 156 80% 44%;            /* #16CB82 */
+  --primary-foreground: 164 56% 7%;  /* #081A14 */
+  --secondary: 164 38% 10%;          /* #0F241D */
+  --secondary-foreground: 160 15% 96%;
+  --muted: 164 38% 10%;              /* #0F241D */
+  --muted-foreground: 160 22% 72%;   /* #A7C4BA */
+  --accent: 34 96% 52%;              /* #FA940F */
+  --accent-foreground: 164 56% 7%;
+  --border: 164 26% 22%;             /* #2A483E */
+  --input: 164 26% 22%;              /* #2A483E */
+  --ring: 156 80% 44%;               /* #16CB82 */
+  --radius: 0.75rem;
+  --success: 142 71% 45%;            /* #22C55E */
+  --warning: 38 92% 50%;             /* #F59E0B */
+  --destructive: 0 84% 60%;          /* #EF4444 */
+  --brand-gradient: linear-gradient(135deg, #10B981 0%, #F59E0B 100%);
+  --brand-glow: radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.14), transparent 45%),
+    radial-gradient(circle at 88% 92%, rgba(245, 158, 11, 0.14), transparent 48%);
 }
 
 @layer base {
   * {
     @apply border-border;
+    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  }
+  html,
+  body {
+    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "ss01", "ss02", "cv01", "cv02";
   }
-  body, button, input, select, textarea {
-    font-family: 'Vazirmatn', var(--font-sans), sans-serif !important;
+  button,
+  input,
+  select,
+  textarea,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
+  }
+  .font-mono {
+    font-family: 'Vazirmatn', ui-monospace, SFMono-Regular, monospace !important;
   }
 }
 
-/* Persian typography styling */
 html[dir="rtl"] {
   direction: rtl;
   text-align: start;
 }
 
-/* Micro-interactions & animations */
 .card-hover-lift {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .card-hover-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.35);
 }
 
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(0.97); }
-}
-.animate-pulse-subtle {
-  animation: pulse-subtle 2s infinite ease-in-out;
-}
-
-/* Respect user's motion preferences */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .card-hover-lift:hover {
-    transform: none !important;
-  }
-}
-
-/* Background utilities */
 .bg-brand-gradient {
   background-image: var(--brand-gradient);
 }
@@ -123,7 +116,6 @@ html[dir="rtl"] {
   background-image: var(--brand-glow);
 }
 
-/* Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -132,9 +124,9 @@ html[dir="rtl"] {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
+  background: hsl(var(--border));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  background: hsl(var(--primary) / 0.5);
 }

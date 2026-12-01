@@ -25,39 +25,42 @@ export function GettingStartedCard({
   const steps = [
     {
       id: 1,
-      title: 'اتصال یک مارکت‌پلیس',
-      description: 'دیجی‌کالا، باسلام یا دیوار را در بخش اتصالات فعال کنید',
-      href: '/connections',
+      title: 'اتصال رسانا به باسلام',
+      description: 'ابتدا مجوز دسترسی را در صفحه باسلام تایید کنید',
+      href: !hasConnectedAccount
+        ? '/api/integrations/basalam/oauth/start?returnTo=/overview'
+        : '/basalam',
+      isExternalApiNav: !hasConnectedAccount,
       isDone: hasConnectedAccount,
       icon: Network,
-      cta: 'اتصال مارکت‌ها',
+      cta: 'ورود به مجوز باسلام',
     },
     {
       id: 2,
-      title: 'ساخت اولین محصول',
-      description: 'عنوان، قیمت و تصاویر کالای خود را یک‌بار ثبت کنید',
+      title: 'افزودن محصول در رسانا',
+      description: 'عنوان، قیمت تومانی، موجودی و تصویر کالای خود را ثبت کنید',
       href: '/products/new',
       isDone: productCount > 0,
       icon: PackagePlus,
-      cta: 'ثبت محصول',
+      cta: 'افزودن محصول',
     },
     {
       id: 3,
-      title: 'انتشار محصول در مارکت‌ها',
-      description: 'محصول را انتخاب کرده و با یک کلیک در ۳ کانال منتشر نمایید',
+      title: 'انتشار محصول در باسلام',
+      description: 'از بخش محصولات روی «ارسال به باسلام» بزنید تا در غرفه منتشر شود',
       href: '/products',
       isDone: publishedCount > 0,
       icon: Send,
-      cta: 'لیست محصولات',
+      cta: 'انتشار محصول',
     },
     {
       id: 4,
-      title: 'مشاهده وضعیت همگام‌سازی',
-      description: 'پایش صف، تایید ناظران و لاگ‌های لحظه‌ای را بررسی فرمایید',
-      href: '/sync',
-      isDone: hasSeenSync || publishedCount > 0,
+      title: 'بررسی غرفه باسلام',
+      description: 'کالای منتشرشده و سفارش‌های غرفه باسلام را ببینید',
+      href: '/basalam',
+      isDone: hasConnectedAccount && publishedCount > 0,
       icon: RefreshCw,
-      cta: 'داشبورد همگام‌سازی',
+      cta: 'مشاهده نتیجه در باسلام',
     },
   ];
 
@@ -95,7 +98,7 @@ export function GettingStartedCard({
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              ۴ گام ساده تا مدیریت و انتشار خودکار کالاها در تمام مارکت‌پلیس‌ها
+              ۴ گام ساده از اتصال به باسلام تا افزودن و انتشار کالا در غرفه
             </p>
           </div>
         </div>
@@ -121,26 +124,25 @@ export function GettingStartedCard({
       {/* Step Items */}
       {!collapsed && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          {steps.map((step) => {
+          {steps.map((step: any) => {
             const Icon = step.icon;
+            const CardWrapper: any = step.isExternalApiNav ? 'a' : Link;
             return (
-              <Link
+              <CardWrapper
                 key={step.id}
                 href={step.href}
-                className={`group p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                  step.isDone
-                    ? 'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800/40 text-foreground'
-                    : 'bg-card border-border hover:border-primary/40 hover:bg-primary/[0.02]'
-                }`}
+                className={`group p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${step.isDone
+                  ? 'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800/40 text-foreground'
+                  : 'bg-card border-border hover:border-primary/40 hover:bg-primary/[0.02]'
+                  }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                        step.isDone
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-secondary text-muted-foreground group-hover:text-primary'
-                      }`}
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center ${step.isDone
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-secondary text-muted-foreground group-hover:text-primary'
+                        }`}
                     >
                       {step.isDone ? <Check className="w-4 h-4 stroke-[3]" /> : <Icon className="w-3.5 h-3.5" />}
                     </div>
@@ -170,7 +172,7 @@ export function GettingStartedCard({
                     </span>
                   )}
                 </div>
-              </Link>
+              </CardWrapper>
             );
           })}
         </div>
