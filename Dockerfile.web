@@ -22,16 +22,19 @@ COPY packages ./packages
 COPY apps/web ./apps/web
 COPY apps/worker ./apps/worker
 
-# Generate Prisma Client & build worker
+# Generate Prisma Client
 RUN pnpm --filter @resana/db generate
-RUN pnpm --filter @resana/worker build || true
 
-# Build Next.js application
+# Build Next.js application (limit threads/workers to prevent EAGAIN in build container)
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ENV DATABASE_DRIVER=memory
+ENV SKIP_QUEUE_WORKER=true
+ENV RAYON_NUM_THREADS=1
+ENV UV_THREADPOOL_SIZE=2
+ENV NODE_OPTIONS="--max-old-space-size=1536"
 RUN pnpm --filter @resana/web build
 
 EXPOSE 3000
 
-# Startup script ensuring automatic DB migration & seeding
 CMD ["pnpm", "--filter", "@resana/web", "start"]
