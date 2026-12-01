@@ -20,9 +20,11 @@ RUN pnpm install --frozen-lockfile || pnpm install
 COPY tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/web ./apps/web
+COPY apps/worker ./apps/worker
 
-# Generate Prisma Client
+# Generate Prisma Client & build worker
 RUN pnpm --filter @resana/db generate
+RUN pnpm --filter @resana/worker build || true
 
 # Build Next.js application
 ENV NEXT_TELEMETRY_DISABLED=1
