@@ -34,4 +34,4 @@ RUN pnpm --filter @resana/web build
 EXPOSE 3000
 
 # Startup script ensuring automatic DB migration & seeding
-CMD sh -c "pnpm --filter @resana/db push && pnpm --filter @resana/db seed && pnpm --filter @resana/web start"
+CMD ["pnpm", "--filter", "@resana/web", "start"]
